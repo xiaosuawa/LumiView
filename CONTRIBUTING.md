@@ -57,7 +57,7 @@ maturin develop
 python examples/hello_world.py
 ```
 
-`npm --prefix js run build` writes `python/lumiview/_bridge_client.py` (git-ignored) and the npm package artifacts into `js/dist` (local only — nothing is published to npm yet). Re-run it after changing anything under `js/src`.
+`npm --prefix js run build` writes `python/lumiview/_bridge_client.py` (git-ignored) and the npm package artifacts into `js/dist` (`js/dist` is the payload of the `lumiview` npm package; never commit it). Re-run it after changing anything under `js/src`.
 
 ## Testing
 
@@ -72,6 +72,15 @@ npm --prefix js test                             # page-side client (Node)
 `tests/test_*_unit.py` never creates a WebView. `tests/test_scenarios.py` runs
 `tests/scenarios/<name>.py` in a child process and opens real windows, so it needs
 WebView2 / WKWebView / WebKitGTK and a display (on Linux, run it under Xvfb).
+
+## Releasing
+
+Release tags are `v<version>` (for example `v0.2.0rc1`) and must match the version stamped in `pyproject.toml`, `Cargo.toml`, `js/package.json` and `python/lumiview/__init__.py`; `.github/scripts/check_versions.py` enforces this.
+
+- `build.yml` builds the platform wheels/sdist and publishes them to PyPI via Trusted Publishing.
+- `npm-publish.yml` builds and tests `js/`, then publishes the `lumiview` npm package via npm Trusted Publishing (GitHub OIDC) with provenance. No `NPM_TOKEN` secret is involved. It runs on `v*` tags and can also be started manually from the `main` branch (Actions → Publish npm package → Run workflow) for the first publish or a retry.
+
+The npm package already exists on the registry (the `0.0.0` bootstrap release), so the trusted publisher only needs to be configured once in the package settings: GitHub Actions, repository `xiaosuawa/LumiView`, workflow `npm-publish.yml`, and no environment. Pre-releases use the `next` dist-tag once `latest` points at a stable release; while `latest` is still the bootstrap stub, a pre-release updates `latest` so `npm install lumiview` resolves to something usable.
 
 ## Documentation
 

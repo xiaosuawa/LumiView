@@ -24,7 +24,7 @@ LumiView 是一个基于 [tao](https://github.com/tauri-apps/tao) 与 wry（[wry
 | [架构与并发模型](architecture-and-concurrency.zh.md) | 分层架构、线程模型、`Task[T]` 进阶用法、死锁防护与第三方 GUI 集成 |
 | [生命周期与事件系统](lifecycle-and-events.zh.md) | `AppState`、两阶段优雅退出、可阻止事件、事件过滤与 `wait_for` / `wait_loaded` |
 | [窗口管理与原生外观](window-and-appearance.zh.md) | 窗口几何与状态控制、无边框自定义标题栏、原生毛玻璃特效与 WebView 能力 |
-| [JS ↔ Python 通信](bridge-and-js-client.zh.md) | `window.__LUMIVIEW__` 客户端、命令绑定与参数校验、TypeScript 门面与安全模式 |
+| [JS ↔ Python 通信](bridge-and-js-client.zh.md) | `window.__LUMIVIEW__` 客户端、命令绑定与参数校验、`lumiview` npm 包与安全模式 |
 | [插件与权限系统](plugins-and-permissions.zh.md) | `Scope` 命令树、`ScopePermission` 权限链、`Plugin` 生命周期钩子与自定义插件实战 |
 | [Serve 自定义协议](serve-protocols.zh.md) | 免端口运行本地资源与 Web 框架：`Static`、`Handler`、`WSGI`（Django/Flask）与 `ASGI`（FastAPI） |
 | [原生菜单与系统托盘](menus-and-tray.zh.md) | 纯数据菜单树、快捷键与回调、macOS/Windows 菜单栏以及跨平台托盘常驻模式 |

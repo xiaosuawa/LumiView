@@ -6,6 +6,7 @@
   <p align="center">
     <a href="https://pypi.org/project/lumiview/"><img src="https://img.shields.io/pypi/v/lumiview?label=pypi" alt="PyPI"></a>
     <a href="https://pypi.org/project/lumiview/"><img src="https://img.shields.io/pypi/pyversions/lumiview" alt="Python versions"></a>
+    <a href="https://www.npmjs.com/package/lumiview"><img src="https://img.shields.io/npm/v/lumiview?label=npm" alt="npm"></a>
     <a href="https://github.com/xiaosuawa/LumiView/blob/main/LICENSE"><img src="https://img.shields.io/pypi/l/lumiview" alt="License: MPL-2.0"></a>
     <a href="https://github.com/xiaosuawa/LumiView/actions/workflows/test.yml"><img src="https://github.com/xiaosuawa/LumiView/actions/workflows/test.yml/badge.svg" alt="CI"></a>
   </p>
@@ -69,7 +70,8 @@ flowchart TB
 ## 安装
 
 ```bash
-pip install lumiview
+pip install lumiview        # Python 运行时
+npm install lumiview        # 可选：随前端打包的类型化 JS 客户端
 ```
 
 ## 快速开始
@@ -97,7 +99,7 @@ app.run(main)
 
 - **🧵 统一 async/sync** — 所有跨线程/异步操作返回 `Task`。`await`、`.result()` 或 `.on_done()`，同一套 API，自由选择。
 - **⏳ 事件过滤与一次性等待** — `where=` 谓词、`wait_for()` / `wait_loaded()`、可取消的 `Subscription`，以及页面 → Python 的 `WindowEvent.JsEvent`。
-- **🌉 JS ↔ Python Bridge** — Python 函数通过 `window.__LUMIVIEW__.invoke()` 暴露给 JS。无需 HTTP 服务器，无需手动序列化；`js/` 下有给打包前端的类型化门面（尚未发布到 npm）。
+- **🌉 JS ↔ Python Bridge** — Python 函数通过 `window.__LUMIVIEW__.invoke()` 暴露给 JS。无需 HTTP 服务器，无需手动序列化；给打包前端的类型化客户端已发布到 npm：[`lumiview`](https://www.npmjs.com/package/lumiview)。
 - **🪟 原生窗口效果** — Acrylic、Mica、Vibrancy `window-vibrancy`。
 - **🎨 自定义标题栏** — 声明式 `data-lumiview-drag-region` 拖动区域 + 内置 `__LUMIVIEW__.plugins.window.*` JS API（最小化/最大化/关闭）。
 - **📋 原生菜单** — 条目 `on_activate` 回调 + 全局 `MenuItemActivatedEvent`；macOS 默认应用菜单自动安装，Windows 支持窗口菜单栏。
@@ -139,7 +141,7 @@ logging.getLogger("lumiview").setLevel(logging.DEBUG)  # + 调度 / 事件派发
 - [x] 窗口管理 (TaoWindow + Window)
 - [x] WebView 嵌入 (wryview)
 - [x] JS ↔ Python Bridge (invoke/emit/listen IPC)
-- [x] TypeScript 页面客户端（`js/`）；npm 发布待定
+- [x] TypeScript 页面客户端（`js/`）已发布为 npm 包 [`lumiview`](https://www.npmjs.com/package/lumiview)
 - [x] 事件类体系 (WindowEvent / AppEvent)
 - [x] 事件过滤、一次性等待与可取消订阅
 - [x] 统一 async/sync `Task` 接口

@@ -12,6 +12,14 @@
 pip install lumiview
 ```
 
+The optional typed client for bundled frontends comes from npm:
+
+```bash
+npm install lumiview
+```
+
+See [JS ↔ Python communication](bridge-and-js-client.md) for typed `invoke` / `listen` and the `WindowControls` subpath.
+
 ---
 
 ## Your first app

@@ -102,9 +102,15 @@ Built-in client properties:
 
 ---
 
-## Frontend tooling: the typed TypeScript facade (`js/`)
+## Frontend tooling: the `lumiview` npm package
 
-If your frontend is built with Vite / Webpack / TypeScript, the `js/` directory in the repo provides a thin facade layer (not published to npm yet; build or reference `js/dist` locally). It reuses the injected `window.__LUMIVIEW__` directly and never creates a second client instance:
+If your frontend is built with Vite / Webpack / TypeScript, install the typed facade from npm:
+
+```bash
+npm install lumiview
+```
+
+It is a thin layer over the injected `window.__LUMIVIEW__` object — it never creates a second client, so pending calls and listeners stay in one place:
 
 ```ts
 import { invoke, listen, emit, isBridgeError } from "lumiview";
@@ -121,6 +127,8 @@ const text = await invoke("greet", { name: "TypeScript" }); // inferred as Promi
 const wc = windowControls();                                // defaults to the "window" mount path
 await wc.minimize();
 ```
+
+The package version matches the Python package version. `npm install lumiview` follows the `latest` dist-tag; once a stable release exists, pre-releases are published under `next` (`npm install lumiview@next`). The facade is optional — the injected global is always available — and only works inside a LumiView window. Source: [`js/`](https://github.com/xiaosuawa/LumiView/tree/main/js).
 
 ---
 

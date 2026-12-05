@@ -3,13 +3,19 @@
 Typed client for the [LumiView](https://github.com/xiaosuawa/LumiView) JavaScript
 <-> Python bridge.
 
+[![npm](https://img.shields.io/npm/v/lumiview?label=npm)](https://www.npmjs.com/package/lumiview)
+
 LumiView injects `window.__LUMIVIEW__` into every page it hosts. This package is a
 thin, typed facade over that object — it never creates a second client, so pending
-calls and listeners always live in one place.
+calls and listeners always live in one place. It is published to npm and versioned
+together with the Python package.
 
 ```bash
 npm install lumiview
 ```
+
+Release candidates are published under the `next` tag once a stable release
+exists, so `npm install lumiview@next` opts into pre-releases.
 
 ```ts
 import { invoke, listen } from "lumiview";

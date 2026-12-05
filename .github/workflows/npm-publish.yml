@@ -1,0 +1,119 @@
+name: Publish npm package
+
+# Publishes the typed JS facade (`lumiview`) on a release tag push (or a manual
+# dispatch from `main`).
+#
+# Authentication is npm Trusted Publishing (GitHub Actions OIDC), so no
+# NPM_TOKEN secret is stored. Configure the trust relationship once at
+# https://www.npmjs.com/package/lumiview/access:
+#
+#   Publisher:  GitHub Actions
+#   Repository: xiaosuawa/LumiView
+#   Workflow:   npm-publish.yml
+#   Environment: (leave empty)
+#
+# The package must already exist on the registry; the published 0.0.0
+# bootstrap release covers that. Trusted Publishing needs npm >= 11.5.1 and
+# Node >= 22.14.
+on:
+  push:
+    tags:
+      - 'v*'
+  # Escape hatch for the first publish (0.2.0rc1 is already on PyPI but has no
+  # git tag) and for retrying a failed publish. Only the default branch can be
+  # published this way; version stamps are checked, but not against a tag.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: read
+      id-token: write # OIDC identity token for Trusted Publishing / provenance
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      # Node 24 ships npm 11, but keep the floor explicit so a runner image
+      # change cannot silently drop Trusted Publishing support.
+      - name: Ensure npm >= 11.5.1
+        run: npm install -g npm@^11.5.1
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Validate version stamps against the tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: python .github/scripts/check_versions.py "${{ github.ref_name }}"
+
+      - name: Validate version stamps
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        run: python .github/scripts/check_versions.py
+
+      - name: Install JS dependencies
+        working-directory: js
+        run: npm ci
+
+      - name: Build and test the npm package
+        working-directory: js
+        run: |
+          npm run build
+          npm test
+
+      - name: Verify build artifacts
+        working-directory: js
+        shell: bash
+        run: |
+          for f in \
+            dist/index.mjs dist/index.cjs dist/index.d.ts \
+            dist/window-controls.mjs dist/window-controls.cjs dist/window-controls.d.ts \
+            dist/client.d.ts
+          do
+            test -f "$f" || { echo "missing $f"; exit 1; }
+          done
+
+      - name: Inspect the package tarball
+        working-directory: js
+        run: npm pack --dry-run
+
+      # npm requires an explicit --tag for pre-release versions. Keep
+      # pre-releases on `latest` while latest is still the 0.0.0 bootstrap stub
+      # (or another pre-release); once `latest` is a stable release, route
+      # pre-releases to `next`.
+      - name: Resolve dist-tag
+        id: dist-tag
+        working-directory: js
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag=latest
+          if [[ "$version" == *-* ]]; then
+            if ! latest=$(npm view lumiview dist-tags.latest 2>/dev/null); then
+              echo "Cannot read the lumiview dist-tags; refusing to guess a pre-release tag." >&2
+              exit 1
+            fi
+            if [[ -n "$latest" && "$latest" != "0.0.0" && "$latest" != *-* ]]; then
+              tag=next
+            fi
+          fi
+          echo "Publishing $version with dist-tag $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      # Build and tests already ran above; --ignore-scripts skips the package's
+      # prepublishOnly hook instead of repeating them.
+      - name: Publish to npm
+        working-directory: js
+        run: npm publish --tag "${{ steps.dist-tag.outputs.tag }}" --access public --provenance --ignore-scripts

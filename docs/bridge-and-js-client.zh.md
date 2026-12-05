@@ -102,9 +102,15 @@ def check_auth(token: str) -> None:
 
 ---
 
-## 前端工程化：TypeScript 类型化门面（`js/`）
+## 前端工程化：`lumiview` npm 包
 
-如果你的前端使用 Vite / Webpack / TypeScript 构建，仓库 `js/` 目录下提供了一个薄封装层（当前尚未发布到 npm，可本地构建/引用 `js/dist`），它直接复用页面中注入的 `window.__LUMIVIEW__`，不会创建第二个客户端实例：
+如果你的前端使用 Vite / Webpack / TypeScript 构建，可以直接从 npm 安装类型化门面：
+
+```bash
+npm install lumiview
+```
+
+它只是页面中注入的 `window.__LUMIVIEW__` 的薄封装，不会创建第二个客户端实例，因此进行中的调用与监听始终只有一份：
 
 ```ts
 import { invoke, listen, emit, isBridgeError } from "lumiview";
@@ -121,6 +127,8 @@ const text = await invoke("greet", { name: "TypeScript" }); // 推导为 Promise
 const wc = windowControls();                                // 默认对应 "window" 挂载路径
 await wc.minimize();
 ```
+
+包版本与 Python 包版本保持一致。`npm install lumiview` 跟随 `latest` 标签；在首个稳定版发布后，预发布版本会发布到 `next`（`npm install lumiview@next`）。该门面是可选的——页面注入的全局对象始终可用——并且只在 LumiView 窗口内有效。源码见 [`js/`](https://github.com/xiaosuawa/LumiView/tree/main/js)。
 
 ---
 

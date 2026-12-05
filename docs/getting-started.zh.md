@@ -12,6 +12,14 @@
 pip install lumiview
 ```
 
+给打包前端的可选类型化客户端从 npm 安装：
+
+```bash
+npm install lumiview
+```
+
+类型化的 `invoke` / `listen` 与 `WindowControls` 子路径见 [JS ↔ Python 通信](bridge-and-js-client.zh.md)。
+
 ---
 
 ## 第一个应用

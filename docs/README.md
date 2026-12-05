@@ -24,7 +24,7 @@ When using LumiView, you only need to remember four core ideas:
 | [Architecture & Concurrency](architecture-and-concurrency.md) | Layered architecture, threading model, advanced `Task[T]` usage, deadlock protection and third-party GUI integration |
 | [Lifecycle & Events](lifecycle-and-events.md) | `AppState`, two-phase graceful shutdown, preventable events, event filters and `wait_for` / `wait_loaded` |
 | [Windows & Native Appearance](window-and-appearance.md) | Window geometry and state, frameless custom titlebars, native blur effects and WebView capabilities |
-| [JS ↔ Python Communication](bridge-and-js-client.md) | The `window.__LUMIVIEW__` client, command binding and argument validation, the TypeScript facade and secure modes |
+| [JS ↔ Python Communication](bridge-and-js-client.md) | The `window.__LUMIVIEW__` client, command binding and argument validation, the `lumiview` npm package and secure modes |
 | [Plugins & Permissions](plugins-and-permissions.md) | The `Scope` command tree, `ScopePermission` chains, `Plugin` lifecycle hooks and a custom-plugin walkthrough |
 | [Serve Protocols](serve-protocols.md) | Running local assets and web frameworks without a port: `Static`, `Handler`, `WSGI` (Django/Flask) and `ASGI` (FastAPI) |
 | [Native Menus & Tray](menus-and-tray.md) | Data-only menu trees, accelerators and callbacks, macOS/Windows menu bars and cross-platform tray-resident apps |

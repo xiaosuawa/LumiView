@@ -6,6 +6,7 @@
   <p align="center">
     <a href="https://pypi.org/project/lumiview/"><img src="https://img.shields.io/pypi/v/lumiview?label=pypi" alt="PyPI"></a>
     <a href="https://pypi.org/project/lumiview/"><img src="https://img.shields.io/pypi/pyversions/lumiview" alt="Python versions"></a>
+    <a href="https://www.npmjs.com/package/lumiview"><img src="https://img.shields.io/npm/v/lumiview?label=npm" alt="npm"></a>
     <a href="https://github.com/xiaosuawa/LumiView/blob/main/LICENSE"><img src="https://img.shields.io/pypi/l/lumiview" alt="License: MPL-2.0"></a>
     <a href="https://github.com/xiaosuawa/LumiView/actions/workflows/test.yml"><img src="https://github.com/xiaosuawa/LumiView/actions/workflows/test.yml/badge.svg" alt="CI"></a>
   </p>
@@ -70,7 +71,8 @@ Start with the [documentation index](docs/README.md) and its three-minute mental
 ## Installation
 
 ```bash
-pip install lumiview
+pip install lumiview        # Python runtime
+npm install lumiview        # optional typed JS client for bundled frontends
 ```
 
 ## Quick Start
@@ -98,7 +100,7 @@ app.run(main)
 
 - **🧵 Unified async/sync** — All cross-thread / async operations return `Task`. `await`, `.result()`, or `.on_done()` — same API, your choice.
 - **⏳ Event filters & one-shot waits** — `where=` predicates, `wait_for()` / `wait_loaded()`, cancellable `Subscription`s, and `WindowEvent.JsEvent` for page-to-Python notifications.
-- **🌉 JS ↔ Python Bridge** — Expose Python functions to JS via `window.__LUMIVIEW__.invoke()`. No HTTP server, no manual serialization required. A typed facade for bundled frontends lives in `js/` (not published to npm yet).
+- **🌉 JS ↔ Python Bridge** — Expose Python functions to JS via `window.__LUMIVIEW__.invoke()`. No HTTP server, no manual serialization required. The typed client for bundled frontends is on npm as [`lumiview`](https://www.npmjs.com/package/lumiview).
 - **🪟 Native window effects** — Acrylic, Mica, Vibrancy via `window-vibrancy`.
 - **🎨 Custom titlebar** — Declarative `data-lumiview-drag-region` drag areas + built-in `__LUMIVIEW__.plugins.window.*` JS API (minimize / maximize / close).
 - **📋 Native menus** — Per-item `on_activate` callbacks + global `MenuItemActivatedEvent`; macOS default app menu installed automatically, window menu bars on Windows.
@@ -143,7 +145,7 @@ For runnable code, see the [`examples/`](examples/) directory.
 - [x] Window management (TaoWindow + Window)
 - [x] WebView embedding (wryview)
 - [x] JS ↔ Python Bridge (invoke/emit/listen IPC)
-- [x] TypeScript page client (`js/`); npm publishing pending
+- [x] TypeScript page client (`js/`) published to npm as [`lumiview`](https://www.npmjs.com/package/lumiview)
 - [x] Event class system (WindowEvent / AppEvent)
 - [x] Event filters, one-shot waits and cancellable subscriptions
 - [x] Unified async/sync `Task` interface
