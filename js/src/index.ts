@@ -57,7 +57,9 @@ export function getClient(): LumiViewClient {
 
 /** True when the page runs inside a LumiView window with a live bridge. */
 export function isLumiView(): boolean {
-  return typeof (globalThis as { __LUMIVIEW__?: unknown }).__LUMIVIEW__ === "object";
+  return (
+    typeof (globalThis as { __LUMIVIEW__?: unknown }).__LUMIVIEW__ === "object"
+  );
 }
 
 /** Wire protocol version reported by the injected client. */
@@ -70,6 +72,12 @@ export function build(): string {
   return getClient().build;
 }
 
+type PayloadArgs<P> = undefined extends P
+  ? [payload?: P]
+  : {} extends P
+    ? [payload?: P]
+    : [payload: P];
+
 /**
  * Call a Python command.
  *
@@ -79,10 +87,10 @@ export function build(): string {
  */
 export function invoke<C extends string>(
   command: C,
-  payload?: PayloadOf<C>,
+  ...args: PayloadArgs<PayloadOf<C>>
 ): Promise<ResultOf<C>> {
   try {
-    return getClient().invoke(command, payload);
+    return getClient().invoke(command, args[0]);
   } catch (error) {
     // Missing client: reject like any other bridge failure instead of throwing
     // synchronously, so `invoke(...).catch(...)` keeps working.
@@ -123,6 +131,7 @@ export function listen(
 /** Narrow an unknown rejection value to a bridge error (``code``/``data``). */
 export function isBridgeError(error: unknown): error is BridgeErrorShape {
   return (
-    error instanceof Error && typeof (error as { code?: unknown }).code === "string"
+    error instanceof Error &&
+    typeof (error as { code?: unknown }).code === "string"
   );
 }
