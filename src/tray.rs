@@ -8,11 +8,11 @@ use crate::types::{ElementState, MouseButton};
 
 // TRAY_EVENT_CALLBACK — global tray-event bridge
 //
-// tray-icon's TrayIconEvent::set_event_handler uses the same OnceCell
-// pattern as muda: it can be set once per process. Registered by
-// App.run() in its STARTING phase. Tray events fire on the main thread
-// (the hidden window's message loop on Windows, NSStatusItem on macOS);
-// the GIL is released while the tao loop runs, so with_gil cannot deadlock.
+// tray-icon's TrayIconEvent::set_event_handler uses a OnceCell, so it can
+// only be set once per process. App.run() registers it once. Tray events
+// fire on the main thread (the hidden window's message loop on Windows,
+// NSStatusItem on macOS); the GIL is released while the tao loop runs, so
+// with_gil cannot deadlock.
 
 static TRAY_EVENT_CALLBACK: OnceLock<Py<PyAny>> = OnceLock::new();
 
@@ -273,6 +273,7 @@ impl TaoTrayIcon {
     /// width/height; *menu* is a :class:`TaoMenu` whose activation events
     /// flow through the shared menu-event callback.
     #[new]
+    #[pyo3(signature = (id, icon, icon_width, icon_height, tooltip=None, menu=None, menu_on_left_click=true, menu_on_right_click=true, icon_as_template=false))]
     fn new(
         id: String,
         icon: &[u8],
@@ -282,6 +283,7 @@ impl TaoTrayIcon {
         menu: Option<PyRef<'_, TaoMenu>>,
         menu_on_left_click: bool,
         menu_on_right_click: bool,
+        icon_as_template: bool,
     ) -> PyResult<Self> {
         if !crate::event_loop::loop_running() {
             return Err(PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(
@@ -293,9 +295,21 @@ impl TaoTrayIcon {
         })?;
         let mut builder = tray_icon::TrayIconBuilder::new()
             .with_id(id)
-            .with_icon(icon)
             .with_menu_on_left_click(menu_on_left_click)
             .with_menu_on_right_click(menu_on_right_click);
+        #[cfg(target_os = "macos")]
+        {
+            builder = if icon_as_template {
+                builder.with_icon_templated(icon)
+            } else {
+                builder.with_icon(icon)
+            };
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = icon_as_template;
+            builder = builder.with_icon(icon);
+        }
         if let Some(tooltip) = tooltip {
             builder = builder.with_tooltip(tooltip);
         }
@@ -341,11 +355,6 @@ impl TaoTrayIcon {
     /// Open the attached menu at the icon's position.
     fn show_menu(&self) {
         self.inner.show_menu();
-    }
-
-    /// macOS: render the icon as a template image (auto black/white).
-    fn set_icon_as_template(&self, is_template: bool) {
-        self.inner.set_icon_as_template(is_template);
     }
 
     /// Show the attached menu on left click.

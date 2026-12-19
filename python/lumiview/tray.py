@@ -8,7 +8,6 @@ Options are pure data; the native icon is created on the main thread with
 from __future__ import annotations
 
 import logging
-import sys
 import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -46,6 +45,7 @@ class TrayIconOptions:
     menu_on_left_click: bool = True
     menu_on_right_click: bool = True
     icon_as_template: bool = False
+    """macOS: draw the icon as a template image (auto light/dark)."""
 
 
 class TrayIcon:
@@ -81,9 +81,8 @@ class TrayIcon:
             menu=options.menu._inner if options.menu is not None else None,
             menu_on_left_click=options.menu_on_left_click,
             menu_on_right_click=options.menu_on_right_click,
+            icon_as_template=options.icon_as_template,
         )
-        if options.icon_as_template and sys.platform == "darwin":
-            tray._tray.set_icon_as_template(True)
         app._register_tray(tray)
         _log.info("Tray icon created (id=%s)", tray._id)
         return tray

@@ -76,13 +76,12 @@ jobs:
 
       # LumiView itself links GTK, not WebKit (wryview is a Python runtime
       # dependency), but the smoke import below imports wryview, whose
-      # extension links libwebkit2gtk at load time. libxdo-dev is needed by
-      # muda's GTK backend.
+      # extension links libwebkit2gtk at load time.
       - name: Install Linux build deps
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libglib2.0-dev libxdo-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libglib2.0-dev
 
       - uses: actions/setup-python@v7
         with:
@@ -112,13 +111,10 @@ jobs:
       - name: Verify wheel tag and contents
         run: python .github/scripts/verify_wheel.py "${{ matrix.tag }}"
 
-      # A release wheel must at least import on its own interpreter. Until
-      # wryview ships cp314t, the 3.14t leg builds wryview from its sdist.
       - name: Smoke import
         shell: bash
         run: |
-          python -m pip install --no-deps dist/*.whl
-          python -m pip install "wryview~=0.5.5" "cattrs~=26.1" "typing_extensions~=4.11"
+          python -m pip install dist/*.whl
           python -c "import lumiview; print(lumiview.__version__)"
 
       - uses: actions/upload-artifact@v7
@@ -145,7 +141,7 @@ jobs:
       - name: Install Linux build deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libglib2.0-dev libxdo-dev
+          sudo apt-get install -y libgtk-3-dev libglib2.0-dev
       - name: Build sdist
         uses: PyO3/maturin-action@v1
         with:

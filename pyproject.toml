@@ -9,7 +9,7 @@ description = "Pythonic desktop window + webview — lightweight, async-first, n
 readme = "README.md"
 version = "0.2.0rc1"
 requires-python = ">=3.10"
-dependencies = ["wryview~=0.5.5", "cattrs~=26.1", "typing_extensions~=4.11"]
+dependencies = ["wryview~=0.6.0", "cattrs~=26.1", "typing_extensions~=4.11"]
 license = "MPL-2.0"
 license-files = ["LICENSE"]
 keywords = [

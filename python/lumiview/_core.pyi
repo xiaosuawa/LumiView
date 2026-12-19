@@ -1030,6 +1030,7 @@ class TaoTrayIcon:
         menu: "TaoMenu | None" = None,
         menu_on_left_click: bool = True,
         menu_on_right_click: bool = True,
+        icon_as_template: bool = False,
     ) -> None:
         """*icon* is raw RGBA bytes with the given width/height.
         Raises ``RuntimeError`` before ``App.run()``."""
@@ -1042,9 +1043,6 @@ class TaoTrayIcon:
     def set_visible(self, visible: bool) -> None: ...
     def show_menu(self) -> None:
         """Open the attached menu at the icon's position."""
-        ...
-    def set_icon_as_template(self, is_template: bool) -> None:
-        """macOS: render the icon as a template image."""
         ...
     def set_show_menu_on_left_click(self, enable: bool) -> None: ...
     def set_show_menu_on_right_click(self, enable: bool) -> None: ...

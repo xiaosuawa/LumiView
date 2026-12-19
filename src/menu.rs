@@ -1,4 +1,4 @@
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use pyo3::prelude::*;
 
@@ -7,12 +7,10 @@ use muda::{IsMenuItem, MenuEvent, MenuId};
 
 // MENU_EVENT_CALLBACK — global menu-event bridge
 //
-// muda's MenuEvent::set_event_handler stores the handler in a OnceCell and
-// can only be set once per process (later calls are silently ignored), so
-// the Python callback is registered here exactly once by App.run() in its
-// STARTING phase. All menu activation events — app menus (macOS), window
-// menu bars (Windows) and tray icon menus (all platforms) — funnel through
-// this single handler.
+// The Python callback is stored in MENU_EVENT_CALLBACK and App.run()
+// installs the native handler exactly once. All menu activation events —
+// app menus (macOS), window menu bars (Windows) and tray icon menus (all
+// platforms) — funnel through this single handler.
 //
 // Threading: menu events fire on the main thread only (WM_COMMAND via
 // window subclass on Windows, NSMenu action on macOS, GTK activate on
@@ -29,7 +27,7 @@ pub fn init_menu_events(callback: Py<PyAny>) -> PyResult<()> {
     if MENU_EVENT_CALLBACK.set(callback).is_err() {
         return Ok(());
     }
-    MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+    MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
         Python::attach(|py| {
             if let Some(cb) = MENU_EVENT_CALLBACK.get() {
                 let ev = match Py::new(
@@ -49,7 +47,7 @@ pub fn init_menu_events(callback: Py<PyAny>) -> PyResult<()> {
                 }
             }
         });
-    }));
+    })));
     Ok(())
 }
 

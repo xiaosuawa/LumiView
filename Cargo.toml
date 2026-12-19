@@ -10,11 +10,11 @@ crate-type = ["cdylib"]
 
 [dependencies]
 pyo3 = { version = "0.30", features = ["extension-module"] }
-tao = "0.36"
+tao = "0.38"
 raw-window-handle = "0.6"
 window-vibrancy = "0.8"
-muda = "0.19"
-tray-icon = "0.24"
+muda = "0.22"
+tray-icon = "0.28"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 # Tao marks a window as transparent at the DWM level, but it does not draw an
@@ -24,7 +24,7 @@ tray-icon = "0.24"
 softbuffer = { version = "0.4", default-features = false }
 
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
-gtk = "0.18"
+gtk = "0.19"
 
 [profile.release]
 lto = true
