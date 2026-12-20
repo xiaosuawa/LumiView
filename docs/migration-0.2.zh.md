@@ -112,6 +112,23 @@ async def on_closed(event):
 只有继承自 `WindowPreventableEvent` / `AppPreventableEvent` 的事件才有
 `prevent()` 和 `prevented`；不可阻止的事件不再提供这些属性。
 
+### `Task` 不再是 `Future` 子类
+
+`Task` 现在组合一个内部的 `concurrent.futures.Future`，不再继承它。
+`isinstance(task, concurrent.futures.Future)` 不再为真，也不能再把 `Task` 直接传给
+`asyncio.wrap_future()`、`concurrent.futures.wait()` 或
+`concurrent.futures.as_completed()`。完成操作是内部实现，因此
+`Task.set_result()` 与 `Task.set_exception()` 也不再暴露。
+
+继续使用 `await task`、`task.result()`、`task.exception()`、`task.on_done()`、
+`task.on_exception()`、`task.with_timeout()`、`task.done()`、`task.cancel()`、
+`task.cancelled()` 和 `task.add_done_callback()`；回调函数收到的仍然是 `Task`
+本身。
+
+取消一个 `await` 或 `with_timeout()` 等待器不再取消源 `Task`。对于线程池任务，
+`Task.cancel()` 会在底层 `Future` 尚未开始时转发取消；已经运行的工作可能继续执行，
+但句柄会被标记为已取消。
+
 ### 移除的原始输入事件与循环阶段事件
 
 为了减少高频 GIL 获取，以下事件已被移除：
@@ -196,7 +213,7 @@ async def on_closed(event):
    ```
 
 3. 按照上面的示例替换结构性用法（`AppCloseEvent`、已移除事件、`_id`、平台错误处理、
-   `bridge=None` 相关假设）。
+   `bridge=None` 相关假设、`Task` 的 Future 互操作）。
 4. 将页面 JavaScript 从 `window.lumiview` 更新为 `window.__LUMIVIEW__`，从
    `window.lumiview.window.*` 更新为 `window.__LUMIVIEW__.plugins.window.*`。
 5. 运行测试套件；剩余的警告会指出应在 0.3.0 之前迁移的弃用路径。

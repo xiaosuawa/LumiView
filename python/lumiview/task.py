@@ -36,31 +36,50 @@ class TaskDeadlockError(RuntimeError):
         )
 
 
-def _log_unhandled_task_error(task: "Task[Any]") -> None:
-    """Log a failed-but-never-retrieved Task (called from ``__del__``)."""
-    try:
-        exc = task.exception()
-        if not isinstance(exc, BaseException):
-            return
-        _log.error(
-            "Task failed and its exception was never retrieved — use "
-            "await / .result() / .on_exception() to handle failures: %s",
-            type(exc).__name__,
-            exc_info=(type(exc), exc, exc.__traceback__),
-        )
-    except Exception:
-        pass
-
-
-class Task(concurrent.futures.Future, Generic[T]):
+class Task(Generic[T]):
     """A handle to a running (or completed) operation.
 
-    ``await task``, ``task.result()`` or ``task.on_done(cb)``.
+    A Task composes an internal :class:`concurrent.futures.Future` for
+    thread-safe completion and callbacks. It supports ``await task``,
+    ``task.result()``, ``task.exception()`` and the ``on_done`` /
+    ``on_exception`` callback helpers.
     """
 
-    def __init__(self) -> None:
-        super().__init__()
-        self._lumi_retrieved = False
+    def __init__(
+        self,
+        *,
+        _on_cancel: Callable[[], bool] | None = None,
+    ) -> None:
+        self._future: concurrent.futures.Future[T] = concurrent.futures.Future()
+        self._observed = False
+        self._on_cancel = _on_cancel
+
+    def done(self) -> bool:
+        """Return whether the operation is finished."""
+        return self._future.done()
+
+    def cancelled(self) -> bool:
+        """Return whether the operation was cancelled."""
+        return self._future.cancelled()
+
+    def cancel(self) -> bool:
+        """Cancel this Task handle (and the underlying future if supported).
+
+        Most operations (main-thread commands, running coroutines) cannot be
+        interrupted once scheduled — cancelling only marks this handle as
+        cancelled while the underlying work may still run to completion.
+        For unstarted thread-pool futures, returns ``False`` if the worker
+        already started.
+        """
+        if self._future.done():
+            return False
+        if self._on_cancel is not None:
+            if not self._on_cancel():
+                return False
+            # _on_cancel may have already cancelled self._future synchronously.
+            if self._future.cancelled():
+                return True
+        return self._future.cancel()
 
     def result(self, timeout: float | None = None) -> T:
         """Block until done and return the value.
@@ -71,20 +90,20 @@ class Task(concurrent.futures.Future, Generic[T]):
         if not self.done():
             self._block(timeout)
         try:
-            return super().result(timeout)
-        except BaseException:
-            self._lumi_retrieved = True
-            raise
+            return self._future.result(timeout)
+        finally:
+            if self._future.done():
+                self._observed = True
 
     def exception(self, timeout: float | None = None) -> BaseException | None:
         """Block until done and return the exception (or None)."""
         if not self.done():
             self._block(timeout)
         try:
-            return super().exception(timeout)
+            return self._future.exception(timeout)
         finally:
-            # Reading it counts as consuming it (3.12 dropped the base flag).
-            self._lumi_retrieved = True
+            if self._future.done():
+                self._observed = True
 
     def with_timeout(
         self,
@@ -95,8 +114,9 @@ class Task(concurrent.futures.Future, Generic[T]):
         """Return a new Task that mirrors this one, or fails with ``TimeoutError``.
 
         Unlike :meth:`result`, this never blocks the caller: the returned Task can be
-        awaited or handled with ``on_done()`` from any thread. The source Task keeps
-        running when the timeout expires, so other waiters still see its result.
+        awaited or handled with ``on_done()`` / ``on_exception()`` from any thread.
+        The source Task keeps running when the timeout expires, so other waiters
+        still see its result.
         """
         from lumiview.app import App
 
@@ -107,17 +127,21 @@ class Task(concurrent.futures.Future, Generic[T]):
         outer: Task[T] = Task()
 
         def _mirror() -> None:
-            if self.cancelled():
+            if self._future.cancelled():
                 outer._settle(exc=asyncio.CancelledError())
                 return
-            exc = self.exception()
+            exc = self._future.exception()
             if exc is not None:
+                self._observed = True
                 outer._settle(exc=exc)
             else:
-                outer._settle(result=self.result())
+                self._observed = True
+                outer._settle(result=self._future.result())
 
         async def _wait() -> None:
-            inner = asyncio.ensure_future(asyncio.shield(asyncio.wrap_future(self)))
+            # Each awaiter gets its own asyncio.Future, so cancelling `inner`
+            # on timeout never cancels `self._future`.
+            inner = asyncio.ensure_future(self._wait_result())
             try:
                 done, _ = await asyncio.wait({inner}, timeout=timeout)
                 if not done:
@@ -137,15 +161,9 @@ class Task(concurrent.futures.Future, Generic[T]):
                     outer._settle(exc=exc)
                 else:
                     outer._settle(result=result)
-            except asyncio.CancelledError as exc:
-                # The app closed while the timeout was pending. If the source
-                # already settled (e.g. the ClosedEvent it was waiting for was
-                # dispatched first), mirror that instead of the cancellation.
-                if self.done():
-                    _mirror()
-                else:
-                    outer._settle(exc=exc)
             except BaseException as exc:
+                # During shutdown the timeout task may be cancelled right after
+                # the source settled (e.g. ClosedEvent) — mirror that instead.
                 if self.done():
                     _mirror()
                 else:
@@ -207,44 +225,97 @@ class Task(concurrent.futures.Future, Generic[T]):
                 )
 
     def __await__(self) -> Generator[Any, None, T]:
-        """``await task`` — fresh ``wrap_future`` each time, no loop binding."""
-        return asyncio.wrap_future(self).__await__()
+        """``await task`` — independent waiter per call, no loop binding."""
+        return self._wait_result().__await__()
+
+    async def _wait_result(self) -> T:
+        """Await the internal Future without propagating cancellation to it."""
+        if self._future.done():
+            if self._future.cancelled():
+                raise asyncio.CancelledError
+            return self.result()
+
+        loop = asyncio.get_running_loop()
+        waiter: asyncio.Future[T] = loop.create_future()
+
+        def _forward(f: concurrent.futures.Future[T]) -> None:
+            def _apply() -> None:
+                if waiter.done():
+                    return
+                if f.cancelled():
+                    waiter.cancel()
+                elif (exc := f.exception()) is not None:
+                    self._observed = True
+                    waiter.set_exception(exc)
+                else:
+                    self._observed = True
+                    waiter.set_result(f.result())
+
+            try:
+                loop.call_soon_threadsafe(_apply)
+            except RuntimeError:
+                pass
+
+        self._future.add_done_callback(_forward)
+        return await waiter
+
+    def add_done_callback(
+        self,
+        callback: Callable[["Task[T]"], Any],
+    ) -> None:
+        """Register a callback that receives this Task when it settles."""
+
+        def _wrapper(_: concurrent.futures.Future[T]) -> None:
+            callback(self)
+
+        self._future.add_done_callback(_wrapper)
 
     def on_done(self, callback: Callable[[T], Any]) -> None:
         """Register a callback that receives the result (errors are not passed)."""
 
-        def _wrapper(fut: concurrent.futures.Future) -> None:
-            if not fut.cancelled() and concurrent.futures.Future.exception(fut) is None:
-                callback(fut.result())
+        def _wrapper(fut: concurrent.futures.Future[T]) -> None:
+            if fut.cancelled() or fut.exception() is not None:
+                return
+            self._observed = True
+            callback(fut.result())
 
-        self.add_done_callback(_wrapper)
+        self._future.add_done_callback(_wrapper)
 
     def on_exception(self, callback: Callable[[BaseException], Any]) -> None:
         """Register a callback that receives the failure."""
 
-        def _wrapper(fut: concurrent.futures.Future) -> None:
-            if not fut.cancelled() and (exc := fut.exception()) is not None:
-                callback(exc)
+        def _wrapper(fut: concurrent.futures.Future[T]) -> None:
+            if fut.cancelled():
+                return
+            exc = fut.exception()
+            if exc is None:
+                return
+            self._observed = True
+            callback(exc)
 
-        self.add_done_callback(_wrapper)
+        self._future.add_done_callback(_wrapper)
 
     def __del__(self) -> None:
-        """
-        Surface unhandled task failures via logging.
-        """
+        """Surface unhandled task failures via logging."""
         try:
-            # Do not call self.exception() here: it would mark the error retrieved.
+            future = getattr(self, "_future", None)
             if (
-                not self.done()
-                or self.cancelled()
-                or getattr(self, "_lumi_retrieved", False)
+                future is None
+                or not future.done()
+                or future.cancelled()
+                or getattr(self, "_observed", False)
             ):
                 return
-            exc = super().exception()
+            exc = future.exception()
             if exc is None or isinstance(exc, asyncio.CancelledError):
                 # A cancelled awaitable is not a failure.
                 return
-            _log_unhandled_task_error(self)
+            _log.error(
+                "Task failed and its exception was never retrieved — use "
+                "await / .result() / .on_exception() to handle failures: %s",
+                type(exc).__name__,
+                exc_info=(type(exc), exc, exc.__traceback__),
+            )
         except Exception:
             pass
 
@@ -264,21 +335,21 @@ class Task(concurrent.futures.Future, Generic[T]):
             return
         try:
             if exc is not None:
-                self.set_exception(exc)
+                self._future.set_exception(exc)
             else:
-                self.set_result(result)
+                self._future.set_result(result)
         except concurrent.futures.InvalidStateError:
             pass
 
     @classmethod
-    def _from_future(cls, fut: concurrent.futures.Future) -> Task[T]:
+    def _from_future(cls, fut: concurrent.futures.Future[T]) -> Task[T]:
         """Wrap an existing Future as a Task."""
-        task = cls()
+        task = cls(_on_cancel=fut.cancel)
 
-        def _propagate(f: concurrent.futures.Future) -> None:
+        def _propagate(f: concurrent.futures.Future[T]) -> None:
             if f.cancelled():
-                # ``cancel()`` on an already-settled Task is a no-op.
-                task.cancel()
+                # Bypass _on_cancel: `f` is already cancelled, so cancel directly.
+                task._future.cancel()
                 return
             exc = f.exception()
             if exc is not None:
@@ -293,14 +364,14 @@ class Task(concurrent.futures.Future, Generic[T]):
     def _done(cls, value: T) -> Task[T]:
         """Return an already-resolved Task."""
         task = cls()
-        task.set_result(value)
+        task._settle(result=value)
         return task
 
     @classmethod
     def _failed(cls, exc: BaseException) -> Task[T]:
         """Return an already-failed Task."""
         task = cls()
-        task.set_exception(exc)
+        task._settle(exc=exc)
         return task
 
 

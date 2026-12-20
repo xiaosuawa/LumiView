@@ -9,7 +9,6 @@ import warnings
 from enum import Enum, auto
 from typing import TYPE_CHECKING, Any, Callable, ParamSpec, TypeAlias, TypeVar, overload
 from urllib.parse import urlparse
-from concurrent.futures import Future
 from dataclasses import dataclass
 from typing_extensions import deprecated
 
@@ -1883,7 +1882,7 @@ class Window:
 
 def _propagate_dispatch_failure(
     handle: Task[Any],
-    dispatched: Future[Any],
+    dispatched: Task[Any],
 ) -> None:
     """Propagate a failed main-thread dispatch into *handle*."""
     if dispatched.cancelled():

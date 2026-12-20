@@ -40,7 +40,7 @@ flowchart TB
 
 ## `Task[T]`: one handle for async and sync
 
-`Task` subclasses `concurrent.futures.Future` and implements `__await__`, so it supports three consumption styles — awaiting, blocking and callback notification:
+`Task` wraps an internal `concurrent.futures.Future` for thread-safe completion and callbacks and implements `__await__`, so it supports three consumption styles — awaiting, blocking and callback notification:
 
 ```python
 # 1. In an async function (the asyncio thread or any thread with a running loop)
@@ -78,6 +78,11 @@ async def bad_handler():
 ```
 
 > **Note**: when `.result()` is called on a pending `Task` from the **GUI main thread**, `Task._block_on_gui()` keeps draining the main-thread command queue (`_drain_commands()`) while it waits, so the awaited command itself can run and no deadlock occurs (the UI briefly freezes while waiting, though).
+
+Awaiting creates an independent waiter, so cancelling an `await` (or a
+`with_timeout()` expiry) does not cancel the source `Task`. `Task.cancel()`
+cancels an unstarted thread-pool future through its underlying `Future`;
+already-running work may continue while the handle is marked cancelled.
 
 ### Unretrieved `Task` exceptions
 

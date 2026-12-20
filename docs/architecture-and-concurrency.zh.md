@@ -40,7 +40,7 @@ flowchart TB
 
 ## `Task[T]`：统一的异步/同步句柄
 
-`Task` 继承自 `concurrent.futures.Future` 并实现了 `__await__`，它同时兼容异步等待、阻塞获取和回调通知三种消费方式：
+`Task` 内部包装一个 `concurrent.futures.Future` 来完成线程安全的完成通知与回调，并实现了 `__await__`，它同时兼容异步等待、阻塞获取和回调通知三种消费方式：
 
 ```python
 # 1. 在 async 函数中（asyncio 线程或任意运行着事件循环的线程）
@@ -78,6 +78,10 @@ async def bad_handler():
 ```
 
 > **注**：如果当前是在 **GUI 主线程**上对未完成的 `Task` 调用 `.result()`，`Task._block_on_gui()` 会在等待期间持续排空主线程命令队列（`_drain_commands()`），保证被等待的命令本身能顺利执行而不死锁（但等待期间界面会短暂冻结）。
+
+`await` 会创建一个独立的等待器，取消 `await`（或 `with_timeout()` 超时）不会取消源
+`Task`。`Task.cancel()` 会为尚未开始的线程池任务向底层 `Future` 转发取消；已经运行的
+工作可能继续执行，但句柄会被标记为已取消。
 
 ### 未处理的 `Task` 异常提醒
 

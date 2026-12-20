@@ -116,6 +116,25 @@ async def on_closed(event):
 Only events derived from `WindowPreventableEvent` / `AppPreventableEvent` expose
 `prevent()` and `prevented`; non-preventable events no longer have those attributes.
 
+### `Task` is no longer a Future subclass
+
+`Task` now composes an internal `concurrent.futures.Future` instead of inheriting
+from it. `isinstance(task, concurrent.futures.Future)` is no longer true, and a
+`Task` can no longer be passed directly to `asyncio.wrap_future()`,
+`concurrent.futures.wait()`, or `concurrent.futures.as_completed()`.
+Completion is internal, so `Task.set_result()` and `Task.set_exception()` are no
+longer exposed.
+
+Continue using `await task`, `task.result()`, `task.exception()`, `task.on_done()`,
+`task.on_exception()`, `task.with_timeout()`, `task.done()`, `task.cancel()`,
+`task.cancelled()`, and `task.add_done_callback()`; callbacks still receive the
+`Task` itself.
+
+Cancelling an `await` or `with_timeout()` waiter no longer cancels the source
+`Task`. For thread-pool tasks, `Task.cancel()` forwards to the underlying
+`Future` when it has not started yet; already-running work may continue while
+the handle is marked cancelled.
+
 ### Removed raw input and loop-phase events
 
 To avoid high-frequency GIL acquisitions, these events were removed:
@@ -207,7 +226,7 @@ them with async tasks, timers, or page-side `requestAnimationFrame`.
    ```
 
 3. Replace structural uses (`AppCloseEvent`, removed events, `_id`, platform error
-   handling, `bridge=None` assumptions) using the examples above.
+   handling, `bridge=None` assumptions, `Task` Future interop) using the examples above.
 4. Update page JavaScript from `window.lumiview` to `window.__LUMIVIEW__` and from
    `window.lumiview.window.*` to `window.__LUMIVIEW__.plugins.window.*`.
 5. Run the test suite; warnings that remain point to deprecated paths that can be
