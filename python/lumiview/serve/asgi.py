@@ -77,7 +77,9 @@ class ASGI(Serve):
             except Exception:
                 _log.exception("ASGI app raised an exception")
                 if app.is_running:
-                    _once(500, [("Content-Type", "text/plain")], b"Internal Server Error")
+                    _once(
+                        500, [("Content-Type", "text/plain")], b"Internal Server Error"
+                    )
                 return
 
         if not app._spawn(_run()):
@@ -125,8 +127,7 @@ class ASGI(Serve):
                         aborted = True
                         finished = True
                         _log.error(
-                            f"ASGI response body exceeds limit "
-                            f"({self._max_body} bytes)"
+                            f"ASGI response body exceeds limit ({self._max_body} bytes)"
                         )
                         respond(
                             500,

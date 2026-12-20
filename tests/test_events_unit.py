@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import pytest
 
+from lumiview._utils import passes_where
 from lumiview.events import (
     AppBaseEvent,
     AppEvent,
@@ -17,7 +18,6 @@ from lumiview.events import (
     WindowEvent,
     WindowPreventableEvent,
 )
-from lumiview._utils import passes_where
 
 
 class TestPassesWhere:

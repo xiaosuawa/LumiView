@@ -83,9 +83,9 @@ def test_unhandled_failure_is_logged_when_collected(caplog):
         gc.collect()
 
     assert ref() is None
-    assert any(
-        "never retrieved" in record.getMessage() for record in caplog.records
-    ), [record.getMessage() for record in caplog.records]
+    assert any("never retrieved" in record.getMessage() for record in caplog.records), [
+        record.getMessage() for record in caplog.records
+    ]
 
 
 def test_task_is_not_a_future_subclass():
@@ -122,9 +122,7 @@ def test_await_consumes_a_failure(caplog):
 
     assert ref() is None
     assert not [
-        record
-        for record in caplog.records
-        if "never retrieved" in record.getMessage()
+        record for record in caplog.records if "never retrieved" in record.getMessage()
     ]
 
 
@@ -167,9 +165,7 @@ def test_on_exception_consumes_a_failure(caplog):
 
     assert ref() is None
     assert not [
-        record
-        for record in caplog.records
-        if "never retrieved" in record.getMessage()
+        record for record in caplog.records if "never retrieved" in record.getMessage()
     ]
 
 
@@ -187,9 +183,9 @@ def test_on_done_does_not_consume_a_failure(caplog):
         gc.collect()
 
     assert ref() is None
-    assert any(
-        "never retrieved" in record.getMessage() for record in caplog.records
-    ), [record.getMessage() for record in caplog.records]
+    assert any("never retrieved" in record.getMessage() for record in caplog.records), [
+        record.getMessage() for record in caplog.records
+    ]
 
 
 def test_retrieved_failure_is_not_logged_when_collected(caplog):
@@ -201,9 +197,7 @@ def test_retrieved_failure_is_not_logged_when_collected(caplog):
         gc.collect()
 
     assert not [
-        record
-        for record in caplog.records
-        if "never retrieved" in record.getMessage()
+        record for record in caplog.records if "never retrieved" in record.getMessage()
     ]
 
 
@@ -220,9 +214,7 @@ def test_cancelled_awaitable_is_not_logged(caplog):
 
     assert ref() is None
     assert not [
-        record
-        for record in caplog.records
-        if "never retrieved" in record.getMessage()
+        record for record in caplog.records if "never retrieved" in record.getMessage()
     ]
 
 

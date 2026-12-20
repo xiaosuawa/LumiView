@@ -153,7 +153,6 @@ class TaoWindow:
         traffic_light_inset: tuple[float, float] | None = None,
         movable_by_background: bool | None = None,
     ) -> None: ...
-
     def id(self) -> int:
         """Return the unique integer identifier for this window.
 
@@ -194,9 +193,7 @@ class TaoWindow:
         material: "VibrancyMaterial | None" = None,
     ) -> None: ...
     def clear_effect(self, effect: "WindowEffect") -> None: ...
-    def set_background_color(
-        self, color: "tuple[int, int, int, int] | None"
-    ) -> None:
+    def set_background_color(self, color: "tuple[int, int, int, int] | None") -> None:
         """Set the window background color (``None`` restores the
         platform default). The alpha channel is ignored on Windows."""
         ...
@@ -870,7 +867,6 @@ class TaoCheckMenuItem:
         checked: bool = False,
         accelerator: str | None = None,
     ) -> None: ...
-
     @property
     def id(self) -> str: ...
     def set_text(self, text: str) -> None: ...
@@ -884,18 +880,28 @@ class TaoSubmenu:
     """A submenu: a menu item that contains other items. Unsendable."""
 
     def __init__(self, id: str, text: str, enabled: bool = True) -> None: ...
-
     @property
     def id(self) -> str: ...
     def set_text(self, text: str) -> None: ...
     def set_enabled(self, enabled: bool) -> None: ...
     def is_enabled(self) -> bool: ...
-
-    def append(self, item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem") -> None: ...
-    def prepend(self, item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem") -> None: ...
-    def insert(self, item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem", position: int) -> None: ...
-    def remove(self, item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem") -> None: ...
-
+    def append(
+        self,
+        item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem",
+    ) -> None: ...
+    def prepend(
+        self,
+        item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem",
+    ) -> None: ...
+    def insert(
+        self,
+        item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem",
+        position: int,
+    ) -> None: ...
+    def remove(
+        self,
+        item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem",
+    ) -> None: ...
     def set_as_windows_menu_for_nsapp(self) -> None:
         """macOS: register this submenu as the app's "Window" menu."""
         ...
@@ -934,12 +940,29 @@ class TaoMenu:
         ``App.run()``."""
         ...
 
-    def append(self, item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem") -> None: ...
-    def append_items(self, items: list["TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem"]) -> None: ...
-    def prepend(self, item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem") -> None: ...
-    def insert(self, item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem", position: int) -> None: ...
-    def remove(self, item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem") -> None: ...
-
+    def append(
+        self,
+        item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem",
+    ) -> None: ...
+    def append_items(
+        self,
+        items: list[
+            "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem"
+        ],
+    ) -> None: ...
+    def prepend(
+        self,
+        item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem",
+    ) -> None: ...
+    def insert(
+        self,
+        item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem",
+        position: int,
+    ) -> None: ...
+    def remove(
+        self,
+        item: "TaoMenuItem | TaoSubmenu | TaoCheckMenuItem | TaoPredefinedMenuItem",
+    ) -> None: ...
     def init_for_nsapp(self) -> None:
         """macOS: install this menu as the application menu bar."""
         ...
@@ -1070,7 +1093,18 @@ def init_menu_events(callback: Callable[[MenuItemActivatedEvent], None]) -> None
     Called once by ``App.run()``; idempotent (later calls are no-ops)."""
     ...
 
-def init_tray_events(callback: Callable[[TrayIconClickEvent | TrayIconDoubleClickEvent | TrayIconEnterEvent | TrayIconMoveEvent | TrayIconLeaveEvent], None]) -> None:
+def init_tray_events(
+    callback: Callable[
+        [
+            TrayIconClickEvent
+            | TrayIconDoubleClickEvent
+            | TrayIconEnterEvent
+            | TrayIconMoveEvent
+            | TrayIconLeaveEvent
+        ],
+        None,
+    ],
+) -> None:
     """Register the Python callback that receives every tray icon event.
 
     Called once by ``App.run()``; idempotent (later calls are no-ops)."""

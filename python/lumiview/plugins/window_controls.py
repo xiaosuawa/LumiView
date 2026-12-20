@@ -9,8 +9,8 @@ from __future__ import annotations
 import logging
 import weakref
 
-from lumiview.bridge import BridgeError
 from lumiview._core import ResizeDirection
+from lumiview.bridge import BridgeError
 from lumiview.events import WindowBaseEvent, WindowEvent
 from lumiview.scope import BridgeContext, InitContext, Plugin
 from lumiview.window import Window

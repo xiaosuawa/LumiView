@@ -487,9 +487,7 @@ def task(
     state = app.state
     if state is AppState.CREATED:
         # App exists but run() has not started the loop/pool yet.
-        return Task._failed(
-            RuntimeError("App is not running — call App.run() first")
-        )
+        return Task._failed(RuntimeError("App is not running — call App.run() first"))
     if not app.is_running:
         return Task._failed(AppClosedError())
 
@@ -560,9 +558,7 @@ def task(
         return handle
 
     if app.async_loop is None:
-        return Task._failed(
-            RuntimeError("App is not running — call App.run() first")
-        )
+        return Task._failed(RuntimeError("App is not running — call App.run() first"))
 
     handle: Task[T] = Task()
     ctx = contextvars.copy_context()

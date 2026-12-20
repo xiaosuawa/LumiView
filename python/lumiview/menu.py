@@ -18,10 +18,6 @@ import uuid
 from dataclasses import dataclass, field, fields
 from typing import TYPE_CHECKING, Any, Callable, TypeAlias, TypeVar
 
-from lumiview.app import App
-from lumiview.events import AppEvent
-from lumiview.task import Task
-from lumiview._utils import main_thread
 from lumiview._core import (
     TaoCheckMenuItem,
     TaoMenu,
@@ -29,6 +25,10 @@ from lumiview._core import (
     TaoPredefinedMenuItem,
     TaoSubmenu,
 )
+from lumiview._utils import main_thread
+from lumiview.app import App
+from lumiview.events import AppEvent
+from lumiview.task import Task
 
 if TYPE_CHECKING:
     from lumiview.window import Window

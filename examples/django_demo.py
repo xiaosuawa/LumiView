@@ -95,22 +95,28 @@ def index(request):
     last_message = ""
     if request.method == "POST":
         last_message = request.POST.get("message", "")
-    html = Template(INDEX_TEMPLATE).render(Context({
-        "django_version": get_version(),
-        "python_version": platform.python_version(),
-        "last_message": last_message,
-    }))
+    html = Template(INDEX_TEMPLATE).render(
+        Context(
+            {
+                "django_version": get_version(),
+                "python_version": platform.python_version(),
+                "last_message": last_message,
+            }
+        )
+    )
     return HttpResponse(html)
 
 
 def api_info(request):
     """A simple JSON endpoint — note the ``lumiview://`` scheme."""
-    return JsonResponse({
-        "framework": "Django",
-        "django_version": get_version(),
-        "python_version": platform.python_version(),
-        "protocol": request.scheme,
-    })
+    return JsonResponse(
+        {
+            "framework": "Django",
+            "django_version": get_version(),
+            "python_version": platform.python_version(),
+            "protocol": request.scheme,
+        }
+    )
 
 
 def api_echo(request):
@@ -121,12 +127,14 @@ def api_echo(request):
         data = json.loads(request.body or b"{}")
     except json.JSONDecodeError:
         return JsonResponse({"error": "invalid JSON"}, status=400)
-    return JsonResponse({
-        "method": request.method,
-        "path": request.path,
-        "received": data,
-        "echo": data.get("msg", ""),
-    })
+    return JsonResponse(
+        {
+            "method": request.method,
+            "path": request.path,
+            "received": data,
+            "echo": data.get("msg", ""),
+        }
+    )
 
 
 # URLconf lives in this module too (ROOT_URLCONF = __name__).
@@ -145,15 +153,19 @@ app = App(name="DjangoDemo")
 
 
 async def main():
-    await Window.create(WindowOptions(
-        title="Django + LumiView",
-        source=WSGI(django_app),
-        width=760,
-        height=640,
-        devtools=True,
-    ))
+    await Window.create(
+        WindowOptions(
+            title="Django + LumiView",
+            source=WSGI(django_app),
+            width=760,
+            height=640,
+            devtools=True,
+        )
+    )
     print("Django app running at lumiview://app/")
-    print("Open DevTools → Network tab to see requests flowing through the custom protocol.")
+    print(
+        "Open DevTools → Network tab to see requests flowing through the custom protocol."
+    )
 
 
 if __name__ == "__main__":

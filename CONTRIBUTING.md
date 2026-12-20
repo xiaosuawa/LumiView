@@ -73,6 +73,22 @@ npm --prefix js test                             # page-side client (Node)
 `tests/scenarios/<name>.py` in a child process and opens real windows, so it needs
 WebView2 / WKWebView / WebKitGTK and a display (on Linux, run it under Xvfb).
 
+## Linting & Formatting
+
+CI ([`lint.yml`](.github/workflows/lint.yml)) enforces the checks below:
+
+```bash
+pip install ruff==0.17.8
+
+ruff check .                        # Python lint (unused imports, import order, ...)
+ruff format .                       # apply Python formatting
+ruff format --check .               # what CI runs
+
+cargo fmt --all --check
+cargo clippy --all-targets --locked -- -D warnings
+npm --prefix js run typecheck
+```
+
 ## Releasing
 
 Release tags are `v<version>` (for example `v0.2.0`) and must match the version stamped in `pyproject.toml`, `Cargo.toml`, `js/package.json` and `python/lumiview/__init__.py`; `.github/scripts/check_versions.py` enforces this.
@@ -99,8 +115,9 @@ examples/         Runnable example scripts
 
 ## Code Style
 
-- Python: follow existing type annotation patterns (all public APIs are typed)
-- Rust: standard `cargo fmt` + `cargo clippy`
+- Python: Ruff (`ruff check` + `ruff format`, 88 columns); follow existing type annotation patterns (all public APIs are typed)
+- Rust: standard `cargo fmt` + `cargo clippy` (warnings are errors in CI)
+- TypeScript: `npm --prefix js run typecheck` (unused locals and parameters are errors)
 - Docstrings: Google-style for Python, `///` for Rust
 
 ## License

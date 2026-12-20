@@ -19,7 +19,6 @@ from typing import TYPE_CHECKING, Any
 from wryview import DragDropEvent
 
 if TYPE_CHECKING:
-    from lumiview.window import Window
     from lumiview._core import (
         ElementState,
         MouseButton,
@@ -29,6 +28,7 @@ if TYPE_CHECKING:
     )
     from lumiview.menu import MenuItem, Submenu
     from lumiview.tray import TrayIcon
+    from lumiview.window import Window
 
 
 class Event:

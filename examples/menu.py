@@ -71,7 +71,9 @@ file_menu = Submenu(
     text="File",
     items=[
         MenuItem(
-            text="Open…", accelerator="CmdOrCtrl+O", id="open",
+            text="Open…",
+            accelerator="CmdOrCtrl+O",
+            id="open",
             on_activate=on_open,  # async handler — awaited on the asyncio loop
         ),
         mute_item,

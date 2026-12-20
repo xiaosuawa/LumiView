@@ -25,15 +25,19 @@ def _wsgi_app(environ, start_response):
 
 
 async def _asgi_app(scope, receive, send):
-    await send({
-        "type": "http.response.start",
-        "status": 200,
-        "headers": [(b"content-type", b"text/html")],
-    })
-    await send({
-        "type": "http.response.body",
-        "body": b"<html><body><h1>from-asgi</h1></body></html>",
-    })
+    await send(
+        {
+            "type": "http.response.start",
+            "status": 200,
+            "headers": [(b"content-type", b"text/html")],
+        }
+    )
+    await send(
+        {
+            "type": "http.response.body",
+            "body": b"<html><body><h1>from-asgi</h1></body></html>",
+        }
+    )
 
 
 async def _entry() -> None:
@@ -55,10 +59,12 @@ async def _entry() -> None:
     # simultaneous case.
     for name, source, expect in specs:
         print(f"[scenario] {name}: create", flush=True)
-        win = await Window.create(WindowOptions(
-            source=source,
-            visible=False,
-        ))
+        win = await Window.create(
+            WindowOptions(
+                source=source,
+                visible=False,
+            )
+        )
         try:
             print(f"[scenario] {name}: wait_loaded", flush=True)
             await win.wait_loaded(timeout=30)

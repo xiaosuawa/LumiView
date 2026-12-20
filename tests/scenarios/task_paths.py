@@ -22,9 +22,7 @@ import sys
 
 from lumiview import App, AppClosedError, AppEvent, task
 
-_marker: contextvars.ContextVar[str] = contextvars.ContextVar(
-    "marker", default="unset"
-)
+_marker: contextvars.ContextVar[str] = contextvars.ContextVar("marker", default="unset")
 
 # Filled by the CloseRequestedEvent handler; asserted after run() returned so
 # a failure there cannot be masked by the already-requested exit code.

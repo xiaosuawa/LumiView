@@ -123,7 +123,7 @@ async def main():
             menu_on_left_click=False,
         )
     )
-    print(f"Tray icon created")
+    print("Tray icon created")
     print("Left-click the tray icon to toggle the window; right-click for the menu.")
 
 

@@ -29,9 +29,7 @@ async def _entry() -> None:
     )
 
     if sys.platform == "win32":
-        win = await Window.create(
-            WindowOptions(html="<html></html>", visible=False)
-        )
+        win = await Window.create(WindowOptions(html="<html></html>", visible=False))
         await win.wait_loaded(timeout=20)
         await menu.attach_to_window(win)
         hwnd = await win.native_handle()

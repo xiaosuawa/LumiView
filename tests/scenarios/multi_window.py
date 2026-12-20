@@ -12,18 +12,22 @@ async def _entry() -> None:
     # constructor never returns), while both windows still stay alive
     # together — which is what this scenario verifies.
     print("[scenario] create win1", flush=True)
-    win1 = await Window.create(WindowOptions(
-        html="<html><body><h1>one</h1></body></html>",
-        visible=False,
-    ))
+    win1 = await Window.create(
+        WindowOptions(
+            html="<html><body><h1>one</h1></body></html>",
+            visible=False,
+        )
+    )
     print("[scenario] wait win1 loaded", flush=True)
     await win1.wait_loaded(timeout=20)
 
     print("[scenario] create win2", flush=True)
-    win2 = await Window.create(WindowOptions(
-        html="<html><body><h1>two</h1></body></html>",
-        visible=False,
-    ))
+    win2 = await Window.create(
+        WindowOptions(
+            html="<html><body><h1>two</h1></body></html>",
+            visible=False,
+        )
+    )
     print("[scenario] wait win2 loaded", flush=True)
     await win2.wait_loaded(timeout=20)
 

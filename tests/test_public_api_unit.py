@@ -359,8 +359,11 @@ def test_on_registers_a_handler_without_calling_the_subscription():
     window._handlers_lock = threading.Lock()
     window._drag_enabled = False
 
-    handler = lambda event: None
-    where = lambda event: True
+    def handler(event):
+        return None
+
+    def where(event):
+        return True
 
     sub = window.on(WindowEvent.TitleChangedEvent, handler, where=where)
 

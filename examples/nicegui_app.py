@@ -13,7 +13,6 @@ import asyncio
 import socket
 
 import uvicorn
-import sys
 from fastapi import FastAPI
 from nicegui import ui
 
@@ -61,9 +60,7 @@ def create_fastapi_app() -> FastAPI:
                     "Click me",
                     icon="touch_app",
                     on_click=increment,
-                ).classes(
-                    "w-full"
-                ).props("unelevated rounded color=primary")
+                ).classes("w-full").props("unelevated rounded color=primary")
 
             ui.label("Native window · System WebView · Pure Python UI").classes(
                 "text-xs text-slate-500"

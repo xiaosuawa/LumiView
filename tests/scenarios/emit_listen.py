@@ -25,21 +25,23 @@ async def _entry() -> None:
             WindowEvent.JsEvent, where=lambda e: e.event == "test.ack", timeout=20
         )
 
-    win = await Window.create(WindowOptions(
-        html="<html><body>"
-             "<script>"
-             "window.__LUMIVIEW__.listen('data.changed', (p) => {"
-             "  window.__viaListen = p;"
-             "});"
-             "window.__LUMIVIEW__.addEventListener('data.changed', (e) => {"
-             "  window.__viaNative = e.detail;"
-             "  window.__LUMIVIEW__.emit('test.ack', e.detail);"
-             "});"
-             "</script>"
-             "</body></html>",
-        visible=False,
-        prepare=on_prepare,
-    ))
+    win = await Window.create(
+        WindowOptions(
+            html="<html><body>"
+            "<script>"
+            "window.__LUMIVIEW__.listen('data.changed', (p) => {"
+            "  window.__viaListen = p;"
+            "});"
+            "window.__LUMIVIEW__.addEventListener('data.changed', (e) => {"
+            "  window.__viaNative = e.detail;"
+            "  window.__LUMIVIEW__.emit('test.ack', e.detail);"
+            "});"
+            "</script>"
+            "</body></html>",
+            visible=False,
+            prepare=on_prepare,
+        )
+    )
     await win.wait_loaded(timeout=20)
 
     await win.emit("data.changed", {"value": 42, "note": "hi"})

@@ -15,14 +15,14 @@ from typing import (
 )
 
 if TYPE_CHECKING:
-    from lumiview.window import Window
-    from lumiview.window import WindowOptions
+    from lumiview.window import Window, WindowOptions
 
 from lumiview._utils import match_pattern
 
 _log = logging.getLogger("lumiview.scope")
 
 _F = TypeVar("_F", bound=Callable[..., Any])
+
 
 @dataclass
 class ScopePermission:

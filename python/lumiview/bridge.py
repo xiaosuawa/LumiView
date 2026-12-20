@@ -5,6 +5,7 @@ import logging
 import time
 from typing import TYPE_CHECKING, Any, Callable, Sequence, TypeVar, overload
 
+from lumiview._utils import fmt_ms
 from lumiview.events import WindowEvent
 from lumiview.scope import (
     InitContext,
@@ -15,7 +16,6 @@ from lumiview.scope import (
     iter_tree,
 )
 from lumiview.task import run_async
-from lumiview._utils import fmt_ms
 
 if TYPE_CHECKING:
     from lumiview.window import Window
@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 _log = logging.getLogger("lumiview.bridge")
 
 _F = TypeVar("_F", bound=Callable[..., Any])
+
 
 class BridgeError(Exception):
     """Structured error returned to JavaScript (``code``, ``message``, ``data``)."""

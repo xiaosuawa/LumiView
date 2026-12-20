@@ -9,7 +9,6 @@ from __future__ import annotations
 import ctypes
 import ctypes.util
 
-
 # ── Windows ─────────────────────────────────────────────────────────────────
 
 
@@ -144,9 +143,7 @@ def macos_submenu_titles(index: int) -> list[str]:
         objc.objc_getClass(b"NSApplication"), selector("sharedApplication")
     )
     menu = send(ctypes.c_void_p)(app, selector("mainMenu"))
-    item = send(ctypes.c_void_p, ctypes.c_long)(
-        menu, selector("itemAtIndex:"), index
-    )
+    item = send(ctypes.c_void_p, ctypes.c_long)(menu, selector("itemAtIndex:"), index)
     submenu = send(ctypes.c_void_p)(item, selector("submenu"))
     return _macos_menu_titles(send, selector, submenu)
 
@@ -225,9 +222,7 @@ def linux_x11_window_state(xid: int) -> tuple[bool, int, int, str | None]:
         name = ctypes.c_char_p()
         has_name = lib.XFetchName(display, xid, ctypes.byref(name))
         title = (
-            name.value.decode("utf-8", "replace")
-            if has_name and name.value
-            else None
+            name.value.decode("utf-8", "replace") if has_name and name.value else None
         )
         if name.value:
             lib.XFree(ctypes.cast(name, ctypes.c_void_p))

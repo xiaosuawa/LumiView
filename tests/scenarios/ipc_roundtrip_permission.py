@@ -35,23 +35,25 @@ async def _entry() -> None:
             WindowEvent.JsEvent, where=lambda e: e.event == "test.done", timeout=20
         )
 
-    win = await Window.create(WindowOptions(
-        html=(
-            "<html><body><script>"
-            "Promise.all(["
-            "  window.__LUMIVIEW__.invoke('ping', {n: 41})"
-            "    .then(v => ({ping: v}))"
-            "    .catch(e => ({ping: 'ERR:' + e.code})),"
-            "  window.__LUMIVIEW__.invoke('secret')"
-            "    .then(v => ({secret: v}))"
-            "    .catch(e => ({secret: 'ERR:' + e.code})),"
-            "]).then(r => window.__LUMIVIEW__.emit('test.done', Object.assign({}, ...r)));"
-            "</script></body></html>"
-        ),
-        visible=False,
-        bridge=bridge,
-        prepare=on_prepare,
-    ))
+    win = await Window.create(
+        WindowOptions(
+            html=(
+                "<html><body><script>"
+                "Promise.all(["
+                "  window.__LUMIVIEW__.invoke('ping', {n: 41})"
+                "    .then(v => ({ping: v}))"
+                "    .catch(e => ({ping: 'ERR:' + e.code})),"
+                "  window.__LUMIVIEW__.invoke('secret')"
+                "    .then(v => ({secret: v}))"
+                "    .catch(e => ({secret: 'ERR:' + e.code})),"
+                "]).then(r => window.__LUMIVIEW__.emit('test.done', Object.assign({}, ...r)));"
+                "</script></body></html>"
+            ),
+            visible=False,
+            bridge=bridge,
+            prepare=on_prepare,
+        )
+    )
     await win.wait_loaded(timeout=20)
 
     assert done is not None, "prepare never ran"

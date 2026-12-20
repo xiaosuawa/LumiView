@@ -31,7 +31,9 @@ async def _entry() -> None:
         )
     )
     await win.wait_loaded(timeout=20)
-    assert "native" in str(await win.eval_js("document.getElementById('x').textContent"))
+    assert "native" in str(
+        await win.eval_js("document.getElementById('x').textContent")
+    )
     assert await win.is_visible()
 
     handle = await win.native_handle()
@@ -43,9 +45,7 @@ async def _entry() -> None:
         assert exists and visible, (exists, visible)
         assert title == TITLE, title
     elif kind == WindowHandleKind.AppKit:
-        visible, title = await app.call_on_main(
-            lambda: macos_view_window_state(handle)
-        )
+        visible, title = await app.call_on_main(lambda: macos_view_window_state(handle))
         assert visible, "NSView's window is not visible"
         assert title == TITLE, title
     elif kind == WindowHandleKind.X11:

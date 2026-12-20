@@ -39,6 +39,7 @@ def _dispatch_payload(script: str) -> dict:
     assert script.endswith(")"), script
     return json.loads(script[len(_DISPATCH_PREFIX) : -1])
 
+
 # ---------------------------------------------------------------------------
 # _strict_scalar — exact-match type checks (no silent coercion)
 # ---------------------------------------------------------------------------
@@ -410,7 +411,7 @@ class TestIterTree:
     def test_preorder_and_dedup(self):
         root = Scope("root")
         a = root.scope("a")
-        b = root.scope("b")
+        root.scope("b")
         a.scope("a1")
         names = [s._name for s in iter_tree(root)]
         assert names == ["root", "a", "a1", "b"]

@@ -9,7 +9,7 @@ import asyncio
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import Callable, Awaitable
+from typing import Awaitable, Callable
 
 from lumiview.task import run_async
 
@@ -82,7 +82,7 @@ class Handler(Serve):
 
     def __call__(self, request: Request, respond: RespondFn) -> None:
         """Handle one request; ``respond()`` runs on the asyncio thread."""
-        from lumiview.app import App, AppState
+        from lumiview.app import App
 
         app = App.get()
         loop = app._async_loop

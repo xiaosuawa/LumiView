@@ -6,34 +6,22 @@ import sys
 import threading
 import time
 import warnings
+from dataclasses import dataclass
 from enum import Enum, auto
 from typing import TYPE_CHECKING, Any, Callable, ParamSpec, TypeAlias, TypeVar, overload
 from urllib.parse import urlparse
-from dataclasses import dataclass
-from typing_extensions import deprecated
 
-from lumiview.app import App, WindowClosedError
-from lumiview.scope import InitContext
-from lumiview.serve.base import Serve
-from lumiview._utils import (
-    Subscription,
-    dispatch_event,
-    copy_signature_for_classmethod,
-    fmt_ms,
-    main_thread,
-    wait_for_event,
-)
+from typing_extensions import deprecated
 from wryview import (
     DragDropEvent,
-    PageLoadEvent,
-    Theme as WryTheme,
-    WebView,
-    WebContext as WryWebContext,
     NewWindowResponse,
-    WindowHandleKind as WryKind,
+    PageLoadEvent,
+    WebView,
 )
+from wryview import Theme as WryTheme
+from wryview import WebContext as WryWebContext
+from wryview import WindowHandleKind as WryKind
 
-from lumiview.bridge import Bridge, client_script, dispatch_script
 from lumiview._core import (
     AttentionType,
     AxisMotionEvent,
@@ -47,8 +35,9 @@ from lumiview._core import (
     ProgressState,
     ReceivedImeTextEvent,
     RedrawRequestedEvent,
-    ResizeDirection,
     ResizedEvent,
+    ResizeDirection,
+    ResumedEvent,
     ScaleFactorChangedEvent,
     StartedEvent,
     StoppedEvent,
@@ -60,13 +49,24 @@ from lumiview._core import (
     TouchEvent,
     TouchpadPressureEvent,
     UnfocusedEvent,
-    ResumedEvent,
     VibrancyMaterial,
     VideoMode,
     WindowEffect,
     WindowHandleKind,
 )
+from lumiview._utils import (
+    Subscription,
+    copy_signature_for_classmethod,
+    dispatch_event,
+    fmt_ms,
+    main_thread,
+    wait_for_event,
+)
+from lumiview.app import App, WindowClosedError
+from lumiview.bridge import Bridge, client_script, dispatch_script
 from lumiview.events import WindowBaseEvent, WindowEvent, WindowPreventableEvent
+from lumiview.scope import InitContext
+from lumiview.serve.base import Serve
 from lumiview.task import Task
 
 if TYPE_CHECKING:
@@ -1407,6 +1407,7 @@ class Window:
             _log.debug("new-window %s -> open external (%s)", url, open_url)
             try:
                 import webbrowser
+
                 webbrowser.open(open_url)
             except Exception:
                 _log.warning("failed to open url: %s", open_url, exc_info=True)
@@ -1414,6 +1415,7 @@ class Window:
             _log.debug("new-window %s -> open external", url)
             try:
                 import webbrowser
+
                 webbrowser.open(url)
             except Exception:
                 _log.warning("failed to open url: %s", url, exc_info=True)
@@ -1694,9 +1696,7 @@ class Window:
         self._get_webview().print()
 
     @main_thread
-    def _set_background_color_impl(
-        self, color: tuple[int, int, int, int]
-    ) -> None:
+    def _set_background_color_impl(self, color: tuple[int, int, int, int]) -> None:
         self._get_window().set_background_color(color)
         self._get_webview().set_background_color(*color)
 
@@ -1734,9 +1734,7 @@ class Window:
                 DeprecationWarning,
                 stacklevel=2,
             )
-            return self._set_background_color_impl(
-                (r, g, b, 255 if a is None else a)
-            )
+            return self._set_background_color_impl((r, g, b, 255 if a is None else a))
 
         if isinstance(color, tuple):
             if any(value is not None for value in (green, blue, alpha)):
@@ -1838,7 +1836,9 @@ class Window:
         """Deprecated alias for :meth:`set_minimized`."""
         return self.set_minimized(flag)
 
-    @deprecated("Window.set_maximize() is deprecated; use Window.set_maximized() instead.")
+    @deprecated(
+        "Window.set_maximize() is deprecated; use Window.set_maximized() instead."
+    )
     def set_maximize(self, flag: bool = True) -> Task[None]:
         """Deprecated alias for :meth:`set_maximized`."""
         return self.set_maximized(flag)

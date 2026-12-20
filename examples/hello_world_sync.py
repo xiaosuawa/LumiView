@@ -9,6 +9,7 @@ Run:
 """
 
 import time
+
 from lumiview import App, Window
 
 app = App(name="HelloWorld")
@@ -21,7 +22,7 @@ def main():
         url="https://example.com",
         width=900,
         height=640,
-        devtools=True
+        devtools=True,
     ).result()
 
     # wait_loaded() is the sync-safe equivalent of awaiting the page load.

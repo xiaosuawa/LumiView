@@ -13,7 +13,6 @@ from lumiview.serve import Handler, Request
 from lumiview.serve.asgi import ASGI
 from lumiview.serve.base import Serve
 from lumiview.serve.static import Static
-from lumiview.serve import wsgi as wsgi_module
 from lumiview.serve.wsgi import WSGI
 from lumiview.window import _make_protocol_handler
 
@@ -90,12 +89,8 @@ def test_asgi_rejects_oversized_response_while_sending():
 
     async def app(scope, receive, send):
         await send({"type": "http.response.start", "status": 200, "headers": []})
-        await send(
-            {"type": "http.response.body", "body": b"a" * 8, "more_body": True}
-        )
-        await send(
-            {"type": "http.response.body", "body": b"b" * 8, "more_body": False}
-        )
+        await send({"type": "http.response.body", "body": b"a" * 8, "more_body": True})
+        await send({"type": "http.response.body", "body": b"b" * 8, "more_body": False})
 
     responses: list[tuple[int, bytes]] = []
     adapter = ASGI(app, max_body=8)

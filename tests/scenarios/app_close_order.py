@@ -35,7 +35,9 @@ closed_codes: list[int] = []
 async def _entry() -> None:
     app = App.get()
     win = await Window.create(
-        WindowOptions(html="<html><body><h1 id='x'>hi</h1></body></html>", visible=False)
+        WindowOptions(
+            html="<html><body><h1 id='x'>hi</h1></body></html>", visible=False
+        )
     )
     await win.wait_loaded(timeout=20)
 
@@ -62,7 +64,9 @@ async def _entry() -> None:
         assert await task(lambda: "pool-ok") == "pool-ok"
         # Needs the native loop to pump (the script result comes back
         # through the WebView's UI-thread callback).
-        assert "hi" in str(await win.eval_js("document.getElementById('x').textContent"))
+        assert "hi" in str(
+            await win.eval_js("document.getElementById('x').textContent")
+        )
         # Creating a window during the negotiation works too — it is torn
         # down by the close unless the exit is prevented.
         extra = await Window.create(WindowOptions(html="<html></html>", visible=False))
@@ -111,9 +115,9 @@ def main() -> int:
     # closed (ClosedEvent is the "owner closed" signal, like the window one).
     assert len(pending_waiters) == 1
     late_waiter = pending_waiters[0]
-    assert late_waiter.done() and isinstance(
-        late_waiter.exception(), AppClosedError
-    ), late_waiter
+    assert late_waiter.done() and isinstance(late_waiter.exception(), AppClosedError), (
+        late_waiter
+    )
     # ... while a waiter for ClosedEvent itself resolved with the event.
     assert len(closed_waiters) == 1
     closed_event = closed_waiters[0].result(timeout=1)

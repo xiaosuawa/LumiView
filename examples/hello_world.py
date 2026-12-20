@@ -13,7 +13,6 @@ import asyncio
 # set up logging to see debug output from the app and tasks
 # import logging
 # logging.basicConfig(level=logging.DEBUG)
-
 from lumiview import App, Window, WindowOptions
 
 app = App(name="HelloWorld")
@@ -21,13 +20,15 @@ app = App(name="HelloWorld")
 
 async def main():
     # Create a window — returns Task[Window], so we await it.
-    win = await Window.create(WindowOptions(
-        title="Hello LumiView!",
-        url="https://example.com",
-        width=900,
-        height=640,
-        devtools=True,
-    ))
+    win = await Window.create(
+        WindowOptions(
+            title="Hello LumiView!",
+            url="https://example.com",
+            width=900,
+            height=640,
+            devtools=True,
+        )
+    )
 
     # Wait for PageLoadFinishedEvent. wait_loaded() is registered inside
     # create(), so it cannot miss a fast load (create() returns before the

@@ -54,22 +54,21 @@ HTML = """<!doctype html>
 
 
 async def main():
-    win = await Window.create(WindowOptions(
-        title="Custom Titlebar",
-        html=HTML,
-        width=760,
-        height=520,
-        decorations=False,          # no system titlebar
-        transparent=True,           # transparent window background
-        bridge=bridge,
-        background_color=(0, 0, 0, 0),
-    ))
+    win = await Window.create(
+        WindowOptions(
+            title="Custom Titlebar",
+            html=HTML,
+            width=760,
+            height=520,
+            decorations=False,  # no system titlebar
+            transparent=True,  # transparent window background
+            bridge=bridge,
+            background_color=(0, 0, 0, 0),
+        )
+    )
 
     # Try to apply a native window effect
-    effect = (
-        WindowEffect.Acrylic if sys.platform == "win32"
-        else WindowEffect.Vibrancy
-    )
+    effect = WindowEffect.Acrylic if sys.platform == "win32" else WindowEffect.Vibrancy
     try:
         await win.apply_effect(effect)
     except NotImplementedError as exc:

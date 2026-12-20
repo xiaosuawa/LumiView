@@ -12,9 +12,9 @@ import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from lumiview.app import App
-from lumiview._utils import main_thread
 from lumiview._core import TaoTrayIcon
+from lumiview._utils import main_thread
+from lumiview.app import App
 
 _log = logging.getLogger("lumiview.tray")
 

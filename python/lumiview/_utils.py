@@ -8,7 +8,8 @@ import re
 import threading
 import time
 from contextlib import suppress
-from typing import Any, Callable, Concatenate, Generic, ParamSpec, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Callable, Concatenate, Generic, ParamSpec
+
 from typing_extensions import TypeVar
 
 from lumiview.events import Event, WindowEvent

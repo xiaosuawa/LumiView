@@ -274,6 +274,9 @@ impl TaoTrayIcon {
     /// flow through the shared menu-event callback.
     #[new]
     #[pyo3(signature = (id, icon, icon_width, icon_height, tooltip=None, menu=None, menu_on_left_click=true, menu_on_right_click=true, icon_as_template=false))]
+    // The argument list mirrors the Python-facing constructor; grouping it would
+    // only obscure the binding.
+    #[allow(clippy::too_many_arguments)]
     fn new(
         id: String,
         icon: &[u8],

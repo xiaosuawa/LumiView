@@ -10,8 +10,7 @@ lightweight: :class:`lumiview.serve.static.Static`,
 import warnings
 from importlib import import_module
 
-from lumiview.serve.base import Request, Response, Serve, RespondFn, Handler
-
+from lumiview.serve.base import Handler, Request, RespondFn, Response, Serve
 
 __all__ = [
     "Request",

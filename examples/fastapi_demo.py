@@ -84,15 +84,19 @@ app = App(name="ASGIDemo")
 
 
 async def main():
-    await Window.create(WindowOptions(
-        title="FastAPI + LumiView",
-        source=ASGI(fastapi_app),
-        width=760,
-        height=600,
-        devtools=True,
-    ))
+    await Window.create(
+        WindowOptions(
+            title="FastAPI + LumiView",
+            source=ASGI(fastapi_app),
+            width=760,
+            height=600,
+            devtools=True,
+        )
+    )
     print("FastAPI app running at lumiview://app/")
-    print("Open DevTools → Network tab to see requests flowing through the custom protocol.")
+    print(
+        "Open DevTools → Network tab to see requests flowing through the custom protocol."
+    )
 
 
 if __name__ == "__main__":

@@ -458,7 +458,7 @@ impl TaoWindow {
     fn cursor_position(&self) -> PyResult<(f64, f64)> {
         let pos = self.inner.cursor_position().map_err(interaction_error)?;
         let sf = self.inner.scale_factor();
-        Ok((pos.x as f64 / sf, pos.y as f64 / sf))
+        Ok((pos.x / sf, pos.y / sf))
     }
 
     // Appearance

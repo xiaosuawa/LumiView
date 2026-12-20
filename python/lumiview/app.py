@@ -13,18 +13,18 @@ import uuid
 from collections.abc import Coroutine
 from concurrent.futures import ThreadPoolExecutor
 from enum import Enum, auto
-from typing import Any, Callable, TypeVar, ParamSpec, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Callable, ParamSpec, TypeVar
 
 from lumiview._core import (
     ActivationPolicy,
     DeviceAddedEvent,
     DeviceButtonEvent,
     DeviceKeyEvent,
+    DeviceMotionEvent,
     DeviceMouseMotionEvent,
     DeviceMouseWheelEvent,
-    DeviceMotionEvent,
-    DeviceTextEvent,
     DeviceRemovedEvent,
+    DeviceTextEvent,
     EventLoopControl,
     LoopDestroyedEvent,
     Monitor,
@@ -43,9 +43,6 @@ from lumiview._core import (
     init_tray_events,
     set_loop_running,
 )
-
-from lumiview.events import AppBaseEvent, AppEvent
-from lumiview.task import Task, task
 from lumiview._utils import (
     Subscription,
     dispatch_event,
@@ -53,6 +50,8 @@ from lumiview._utils import (
     main_thread,
     wait_for_event,
 )
+from lumiview.events import AppBaseEvent, AppEvent
+from lumiview.task import Task, task
 
 P = ParamSpec("P")
 T = TypeVar("T")
@@ -817,11 +816,11 @@ class App:
         """Cancel the remaining tasks and await their unwinding (runs on the loop)."""
         loop = asyncio.get_running_loop()
         current = asyncio.current_task()
-        tasks = [task for task in asyncio.all_tasks(loop) if task is not current]
-        for task in tasks:
-            task.cancel()
-        if tasks:
-            await asyncio.gather(*tasks, return_exceptions=True)
+        pending = [t for t in asyncio.all_tasks(loop) if t is not current]
+        for t in pending:
+            t.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
         try:
             await loop.shutdown_asyncgens()
         except Exception:
@@ -1015,7 +1014,7 @@ class AppClosedError(RuntimeError):
     """Raised when an operation is attempted after the app has closed."""
 
     def __init__(self) -> None:
-        super().__init__(f"lumiview app has been closed")
+        super().__init__("lumiview app has been closed")
 
 
 class WindowClosedError(RuntimeError):

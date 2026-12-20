@@ -10,7 +10,9 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _dump_child_output(label: str, data: str | bytes | None, *, tail: int = 150) -> None:
+def _dump_child_output(
+    label: str, data: str | bytes | None, *, tail: int = 150
+) -> None:
     """Print the tail of a child's captured stream so a CI failure shows the
     step the scenario actually reached."""
 

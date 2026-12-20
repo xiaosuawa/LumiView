@@ -31,19 +31,13 @@ def main() -> int:
         "python/lumiview/_core.pyi",
         "python/lumiview/_bridge_client.py",
     ]
-    missing = [
-        path for path in required if f"{prefix}/{path}" not in names
-    ]
+    missing = [path for path in required if f"{prefix}/{path}" not in names]
     if missing:
         print(f"missing from sdist: {missing}", file=sys.stderr)
         return 1
 
     forbidden = ("target/", "js/node_modules/", "dist/", ".git/")
-    junk = [
-        name
-        for name in names
-        if any(part in name for part in forbidden)
-    ]
+    junk = [name for name in names if any(part in name for part in forbidden)]
     if junk:
         print(f"unexpected paths in sdist: {junk[:10]}", file=sys.stderr)
         return 1

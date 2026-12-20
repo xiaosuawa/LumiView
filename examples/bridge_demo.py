@@ -72,14 +72,16 @@ HTML = """<!doctype html>
 
 
 async def main():
-    await Window.create(WindowOptions(
-        title="LumiView Bridge Demo",
-        html=HTML,
-        width=650,
-        height=450,
-        devtools=True,
-        bridge=bridge,
-    ))
+    await Window.create(
+        WindowOptions(
+            title="LumiView Bridge Demo",
+            html=HTML,
+            width=650,
+            height=450,
+            devtools=True,
+            bridge=bridge,
+        )
+    )
     print("Bridge ready — click the buttons to call Python from JS.")
 
 
