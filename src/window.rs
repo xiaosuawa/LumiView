@@ -797,7 +797,7 @@ impl TaoWindow {
     /// Returns ``0`` if no default box is present.
     #[cfg(all(unix, not(target_os = "macos")))]
     fn gtk_container(&self) -> isize {
-        use gtk::glib::ObjectType;
+        use gtk::glib::object::ObjectType;
         use tao::platform::unix::WindowExtUnix;
         self.inner
             .default_vbox()
