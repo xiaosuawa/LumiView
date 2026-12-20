@@ -83,6 +83,10 @@ async def bad_handler():
 `Task`。`Task.cancel()` 会为尚未开始的线程池任务向底层 `Future` 转发取消；已经运行的
 工作可能继续执行，但句柄会被标记为已取消。
 
+如果 `Task` 底层的 asyncio 任务被取消（或其协程抛出 `asyncio.CancelledError`），
+句柄会以已取消状态结算：`task.cancelled()` 为真，且不会触发 `on_done()` /
+`on_exception()` 回调。
+
 ### 未处理的 `Task` 异常提醒
 
 如果你发起了一个 `Task` 却既不 `await`、不调用 `.result()`、也不注册 `.on_exception()`，一旦该 `Task` 失败并在垃圾回收（`__del__`）时仍未被读取异常，`lumiview.task` logger 会自动打印完整的 ERROR 级别 traceback，避免静默吞错。

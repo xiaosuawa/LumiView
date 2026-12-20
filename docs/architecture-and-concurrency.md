@@ -84,6 +84,10 @@ Awaiting creates an independent waiter, so cancelling an `await` (or a
 cancels an unstarted thread-pool future through its underlying `Future`;
 already-running work may continue while the handle is marked cancelled.
 
+If the asyncio task backing a `Task` is cancelled (or its coroutine raises
+`asyncio.CancelledError`), the handle settles as cancelled: `task.cancelled()` is
+true and `on_done()` / `on_exception()` callbacks do not run.
+
 ### Unretrieved `Task` exceptions
 
 If you start a `Task` and never `await` it, never call `.result()` on it and never register `.on_exception()`, and it fails, the `lumiview.task` logger prints the full ERROR-level traceback once the `Task` is garbage-collected (`__del__`) with the exception still unread — no failure is swallowed silently.

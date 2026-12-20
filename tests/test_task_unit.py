@@ -208,10 +208,10 @@ def test_retrieved_failure_is_not_logged_when_collected(caplog):
 
 
 def test_cancelled_awaitable_is_not_logged(caplog):
-    """The shutdown sweep settles dispatches with CancelledError; a dropped
-    fire-and-forget dispatch must not be reported as an unhandled failure."""
+    """A CancelledError settles the Task as cancelled, not as a failure."""
     task: Task[None] = Task()
     task._settle(exc=asyncio.CancelledError())
+    assert task.cancelled()
     ref = weakref.ref(task)
 
     with caplog.at_level(logging.ERROR, logger="lumiview.task"):
@@ -224,3 +224,14 @@ def test_cancelled_awaitable_is_not_logged(caplog):
         for record in caplog.records
         if "never retrieved" in record.getMessage()
     ]
+
+
+def test_cancelled_error_marks_task_cancelled():
+    task: Task[int] = Task()
+    seen: list[BaseException] = []
+    task.on_exception(seen.append)
+
+    task._settle(exc=asyncio.CancelledError())
+
+    assert task.cancelled()
+    assert seen == []

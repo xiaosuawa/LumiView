@@ -126,6 +126,11 @@ def test_event_sys_exit():
     assert code == 0
 
 
+def test_entry_cancelled():
+    code = run_scenario("entry_cancelled")
+    assert code == 0
+
+
 def test_window_html_eval_js():
     code = run_scenario("window_html_eval_js")
     assert code == 0

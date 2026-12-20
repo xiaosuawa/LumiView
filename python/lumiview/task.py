@@ -330,8 +330,13 @@ class Task(Generic[T]):
         ``Future`` has no atomic "set if not done", and both ``set_result`` and
         ``set_exception`` raise ``InvalidStateError`` once the Task was cancelled.
         Settling happens from callbacks on different threads, so swallow that race.
+        A :class:`asyncio.CancelledError` cancels the Task instead of failing it,
+        matching :class:`asyncio.Task` semantics.
         """
         if self.done():
+            return
+        if isinstance(exc, asyncio.CancelledError):
+            self._future.cancel()
             return
         try:
             if exc is not None:
