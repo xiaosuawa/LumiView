@@ -234,7 +234,28 @@ class Bridge:
                     fmt_ms(t0),
                     e,
                 )
-                self._respond(window, call_id, error=e)
+                try:
+                    self._respond(window, call_id, error=e)
+                except Exception:
+                    # ``BridgeError.data`` is caller-provided and may not be
+                    # serializable. Still reject the Promise, without the data.
+                    _log.exception(
+                        "Bridge error for command %r could not be delivered; "
+                        "dropping its data",
+                        cmd.full_name,
+                    )
+                    try:
+                        self._respond(
+                            window,
+                            call_id,
+                            error=BridgeError(str(e.code), str(e)),
+                        )
+                    except Exception:
+                        _log.exception(
+                            "Bridge error for command %r could not be delivered "
+                            "after dropping its data",
+                            cmd.full_name,
+                        )
             except Exception as e:
                 _log.exception(
                     "Bridge command %r failed in %.1fms", cmd.full_name, fmt_ms(t0)

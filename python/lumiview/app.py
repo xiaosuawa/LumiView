@@ -288,21 +288,26 @@ class App:
     ) -> Task[T]:
         """Run *fn* on the main thread (inline when already there); returns a ``Task``.
 
-        Fails with ``AppClosedError`` once the native loop has returned.
+        Calls before :meth:`run` (and calls from other threads while the app is not
+        running) fail with ``RuntimeError``; after the native loop returns they fail
+        with ``AppClosedError``.
         """
         if self.is_stopped:
             return Task._failed(AppClosedError())
+
+        if self.is_main_thread():
+            # Startup code on the GUI thread (the default macOS menu, for
+            # example) runs before the asyncio loop exists and needs no queue.
+            try:
+                return Task._done(fn(*args, **kwargs))
+            except Exception as exc:
+                return Task._failed(exc)
+
         if self.state is AppState.CREATED:
             # No loop to drain a queued command; fail instead of hanging.
             return Task._failed(
                 RuntimeError("App is not running — call App.run() first")
             )
-
-        if self.is_main_thread():
-            try:
-                return Task._done(fn(*args, **kwargs))
-            except Exception as exc:
-                return Task._failed(exc)
 
         handle: Task[T] = Task()
         self._enqueue(handle, fn, args, kwargs)
@@ -345,6 +350,11 @@ class App:
             except queue.Empty:
                 break
             n += 1
+            if self.is_stopped:
+                # The native loop returned after this command was queued.
+                # Never touch the released native objects at that point.
+                self._respond(req_id, None, AppClosedError())
+                continue
             try:
                 result = fn(*args, **kwargs)
                 self._respond(req_id, result, None)
@@ -525,7 +535,7 @@ class App:
                 try:
                     from lumiview.menu import Menu
 
-                    Menu.default_app_menu().install_nsapp()
+                    Menu.default_app_menu().install_nsapp().result()
                 except Exception:
                     _log.exception("Failed to install default macOS menu")
 

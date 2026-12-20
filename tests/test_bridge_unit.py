@@ -12,6 +12,7 @@ spawned.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from dataclasses import dataclass
 
@@ -536,6 +537,44 @@ class TestOnMessage:
         payload = _dispatch_payload(captured[0])
         assert payload["error"]["code"] == "internal_error"
         assert "App not running" in str(payload["error"]["message"])
+
+    def test_unserializable_bridge_error_data_still_rejects(self, monkeypatch):
+        """A non-JSON ``data`` value must not leave the page Promise pending."""
+        from lumiview.app import App
+
+        bridge = Bridge()
+
+        async def fail():
+            raise BridgeError("bad", "message", data=object())
+
+        bridge.command(fail)
+        delivered: list[BridgeError] = []
+
+        def fake_respond(window, call_id, *, result=None, error=None, send=None):
+            if error is not None and error.data is not None:
+                raise TypeError("Object is not JSON serializable")
+            delivered.append(error)
+
+        monkeypatch.setattr(Bridge, "_respond", staticmethod(fake_respond))
+        app = object.__new__(App)
+        app._async_loop = object()
+
+        def spawn(coro):
+            asyncio.run(coro)
+            return True
+
+        app._spawn = spawn
+        monkeypatch.setattr(App, "get", classmethod(lambda cls: app))
+
+        bridge._on_message(
+            _StubWindow(),
+            json.dumps({"type": "invoke", "id": "1", "command": "fail"}),
+        )
+
+        assert len(delivered) == 1
+        assert delivered[0].code == "bad"
+        assert str(delivered[0]) == "message"
+        assert delivered[0].data is None
 
 
 # ---------------------------------------------------------------------------

@@ -11,6 +11,32 @@ from urllib.parse import unquote
 
 from lumiview.serve.base import Request, RespondFn, Serve
 
+_WEB_MIME_TYPES = {
+    ".html": "text/html",
+    ".htm": "text/html",
+    ".css": "text/css",
+    ".js": "text/javascript",
+    ".mjs": "text/javascript",
+    ".cjs": "text/javascript",
+    ".json": "application/json",
+    ".map": "application/json",
+    ".webmanifest": "application/manifest+json",
+    ".wasm": "application/wasm",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".ico": "image/x-icon",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+    ".ttf": "font/ttf",
+    ".otf": "font/otf",
+    ".txt": "text/plain",
+    ".xml": "application/xml",
+}
+
 
 class Static(Serve):
     """Serve files from a local directory.
@@ -98,7 +124,11 @@ class Static(Serve):
         mtime: int | None,
     ) -> tuple[int, list[tuple[str, str]]]:
         """Build status + headers with Content-Type and caching."""
-        mime_type, _ = mimetypes.guess_type(rel_path)
+        # The Windows registry often maps .js to text/plain, which breaks ES
+        # modules. Prefer a deterministic table for web assets.
+        mime_type = _WEB_MIME_TYPES.get(posixpath.splitext(rel_path)[1].lower())
+        if mime_type is None:
+            mime_type, _ = mimetypes.guess_type(rel_path)
         headers: list[tuple[str, str]] = [
             ("Content-Type", mime_type or "application/octet-stream"),
             ("Content-Length", str(len(content))),

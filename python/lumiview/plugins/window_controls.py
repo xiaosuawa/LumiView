@@ -6,6 +6,7 @@ lands under ``window.__LUMIVIEW__.plugins.<last mount segment>``.
 
 from __future__ import annotations
 
+import logging
 import weakref
 
 from lumiview.bridge import BridgeError
@@ -13,6 +14,8 @@ from lumiview._core import ResizeDirection
 from lumiview.events import WindowBaseEvent, WindowEvent
 from lumiview.scope import BridgeContext, InitContext, Plugin
 from lumiview.window import Window
+
+_log = logging.getLogger("lumiview.plugins.window_controls")
 
 API_SCRIPT_TEMPLATE = """\
 (() => {
@@ -191,9 +194,12 @@ class WindowControls(Plugin):
 
     def _emit_maximized(self, window: Window) -> None:
         """Fire the maximize-state event to JS listeners."""
-        window.emit(
+        handle = window.emit(
             f"{self._full_name('')}.maximized-changed",
             {"maximized": self._maximized.get(window, False)},
+        )
+        handle.on_exception(
+            lambda exc: _log.debug("maximized-changed event was not delivered: %s", exc)
         )
 
     async def minimize(self, ctx: BridgeContext) -> None:

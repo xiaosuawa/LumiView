@@ -205,7 +205,8 @@ class WindowOptions:
     """Window icon — a file path, ``(rgba_bytes, width, height)``
     tuple, or ``PIL.Image.Image`` object."""
     theme: Theme | None = None
-    """Initial page theme (Windows only); ``None`` follows the system."""
+    """Initial window theme; ``None`` follows the system. The window chrome
+    updates on every platform, while the WebView page theme is Windows-only."""
     sync_visibility: bool = True
     """Hide/show the WebView together with the window (saves CPU/GPU while hidden)."""
     focused: bool = True
@@ -469,6 +470,7 @@ class Window:
         tao_win = TaoWindow(
             app._event_loop,
             title=options.title,
+            theme=options.theme,
             width=float(options.width),
             height=float(options.height),
             position=position,
@@ -1587,6 +1589,12 @@ class Window:
         """Handler-completion callback (asyncio thread) — apply ``close_behavior``."""
         with self._close_lock:
             self._close_pending = False
+
+        if self._closed or self._window is None:
+            _log.debug(
+                "window close handlers finished after teardown (id=%s)", self._win_id
+            )
+            return
 
         if event.prevented:
             _log.debug("window close prevented (id=%s)", self._win_id)

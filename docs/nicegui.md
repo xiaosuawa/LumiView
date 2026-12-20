@@ -101,8 +101,6 @@ async def main() -> None:
 - **Wait for `server.started`** — the custom `startup()` method sets a
   `ready` event. After that, check `server.started` so a failed startup is not
   mistaken for a running server.
-- **Keep a reference to `server_task`** — the event loop only keeps weak
-  references to asyncio tasks. `server_task` is also what shutdown awaits.
 - **Stop through `should_exit`** — setting `server.should_exit = True` lets
   uvicorn's serve loop run its normal shutdown path. Avoid calling
   `server.shutdown()` directly while that loop is still active.

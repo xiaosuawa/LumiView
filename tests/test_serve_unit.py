@@ -12,16 +12,17 @@ from lumiview.app import App, AppState
 from lumiview.serve import Handler, Request
 from lumiview.serve.asgi import ASGI
 from lumiview.serve.base import Serve
+from lumiview.serve.static import Static
 from lumiview.serve import wsgi as wsgi_module
 from lumiview.serve.wsgi import WSGI
 from lumiview.window import _make_protocol_handler
 
 
-def _request() -> Request:
+def _request(path: str = "/") -> Request:
     return Request(
         method="GET",
-        url="lumiview://app/",
-        path="/",
+        url=f"lumiview://app{path}",
+        path=path,
         query="",
         headers=[],
         body=b"",
@@ -51,6 +52,37 @@ def test_asgi_call_answers_when_the_loop_is_closed(monkeypatch):
 
     assert responses == [503]
     assert not [w for w in caught if "never awaited" in str(w.message)]
+
+
+def test_asgi_answers_503_before_the_loop_exists(monkeypatch):
+    app = object.__new__(App)
+    app._async_loop = None
+    app._state = AppState.RUNNING
+    monkeypatch.setattr(App, "get", classmethod(lambda cls: app))
+
+    responses: list[int] = []
+    ASGI(lambda scope, receive, send: None)(
+        _request(), lambda status, headers, body: responses.append(status)
+    )
+
+    assert responses == [503]
+
+
+def test_static_ignores_registry_mime_for_javascript(tmp_path, monkeypatch):
+    (tmp_path / "app.js").write_text("export default 1;", encoding="utf-8")
+    import lumiview.serve.static as static_module
+
+    monkeypatch.setattr(
+        static_module.mimetypes, "guess_type", lambda path: ("text/plain", None)
+    )
+    responses: list[tuple[int, list[tuple[str, str]], bytes]] = []
+    Static(tmp_path)(
+        _request("/app.js"),
+        lambda status, headers, body: responses.append((status, headers, body)),
+    )
+
+    assert responses[0][0] == 200
+    assert dict(responses[0][1])["Content-Type"] == "text/javascript"
 
 
 def test_asgi_rejects_oversized_response_while_sending():

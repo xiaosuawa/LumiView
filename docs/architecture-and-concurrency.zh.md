@@ -116,6 +116,8 @@ async def main():
     total = await task(heavy_cpu_job, 10_000_000)
 ```
 
+- 同步函数如果返回可等待对象，会按异步函数处理：返回后，该 awaitable 会在
+  asyncio 循环上被等待。
 - 在 `App.run()` 之前调用 `task()` 会返回以 `RuntimeError` 失败的 `Task`。
 - 在应用关闭（`STOPPED`）之后调用 `task()` 会返回以 `AppClosedError` 失败的 `Task`。
 
@@ -151,3 +153,6 @@ def bring_app_to_front():
     from AppKit import NSApp
     NSApp.activateIgnoringOtherApps_(True)
 ```
+
+在 `App.run()` 启动阶段、asyncio 循环尚未创建时，主线程调用会内联执行。
+在 `App.run()` 之前（或应用未运行时从其他线程）调用会返回以 `RuntimeError` 失败的 `Task`。

@@ -120,7 +120,7 @@ impl TaoWindow {
     #[pyo3(signature = (
         event_loop,
         *,
-        title = None, width = None, height = None,
+        title = None, theme = None, width = None, height = None,
         min_size = None, max_size = None, position = None,
         resizable = None, minimizable = None, maximizable = None,
         closable = None, maximized = None, visible = None,
@@ -137,6 +137,7 @@ impl TaoWindow {
     fn new(
         event_loop: &TaoEventLoop,
         title: Option<String>,
+        theme: Option<Theme>,
         width: Option<f64>,
         height: Option<f64>,
         min_size: Option<(f64, f64)>,
@@ -185,6 +186,13 @@ impl TaoWindow {
         let mut b = WindowBuilder::new();
         if let Some(title) = title {
             b = b.with_title(title);
+        }
+        if let Some(theme) = theme {
+            let t = match theme {
+                Theme::Light => tao::window::Theme::Light,
+                Theme::Dark => tao::window::Theme::Dark,
+            };
+            b = b.with_theme(Some(t));
         }
         if let (Some(w), Some(h)) = (width, height) {
             b = b.with_inner_size(LogicalSize::new(w, h));

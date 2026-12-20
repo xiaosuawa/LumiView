@@ -12,7 +12,7 @@ use crate::types::{ElementState, MouseButton};
 // only be set once per process. App.run() registers it once. Tray events
 // fire on the main thread (the hidden window's message loop on Windows,
 // NSStatusItem on macOS); the GIL is released while the tao loop runs, so
-// with_gil cannot deadlock.
+// Python::attach cannot deadlock.
 
 static TRAY_EVENT_CALLBACK: OnceLock<Py<PyAny>> = OnceLock::new();
 
@@ -350,6 +350,11 @@ impl TaoTrayIcon {
         self.inner
             .set_visible(visible)
             .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(format!("{e}")))
+    }
+
+    /// The icon bounds reported by the OS, when supported.
+    fn rect(&self) -> Option<RectTuple> {
+        self.inner.rect().map(|rect| rect_tuple(&rect))
     }
 
     /// Open the attached menu at the icon's position.

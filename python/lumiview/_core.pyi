@@ -121,6 +121,7 @@ class TaoWindow:
         event_loop: "TaoEventLoop",
         *,
         title: str | None = None,
+        theme: "Theme | None" = None,
         width: float | None = None,
         height: float | None = None,
         min_size: tuple[float, float] | None = None,
@@ -1041,6 +1042,9 @@ class TaoTrayIcon:
     def set_icon(self, icon: bytes, width: int, height: int) -> None: ...
     def set_tooltip(self, tooltip: str | None) -> None: ...
     def set_visible(self, visible: bool) -> None: ...
+    def rect(self) -> tuple[float, float, float, float] | None:
+        """The icon bounds reported by the OS (Linux: unsupported)."""
+        ...
     def show_menu(self) -> None:
         """Open the attached menu at the icon's position."""
         ...
@@ -1056,7 +1060,8 @@ def parse_key_code(text: str) -> str | None:
 
 def set_loop_running(value: bool) -> None:
     """Set or clear the crate-level "event loop is running" flag. Called
-    by ``App.run()`` — set in STARTING, cleared after the loop returns."""
+    by ``App.run()`` — set before the native loop starts, cleared after it
+    returns."""
     ...
 
 def init_menu_events(callback: Callable[[MenuItemActivatedEvent], None]) -> None:

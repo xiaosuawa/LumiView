@@ -117,6 +117,8 @@ async def main():
     total = await task(heavy_cpu_job, 10_000_000)
 ```
 
+- A sync callable that returns an awaitable is treated like an async callable:
+  after the callable returns, the awaitable is awaited on the asyncio loop.
 - Calling `task()` before `App.run()` returns a `Task` that fails with `RuntimeError`.
 - Calling `task()` after the app has shut down (`STOPPED`) returns a `Task` that fails with `AppClosedError`.
 
@@ -152,3 +154,7 @@ def bring_app_to_front():
     from AppKit import NSApp
     NSApp.activateIgnoringOtherApps_(True)
 ```
+
+During `App.run()` startup, before the asyncio loop exists, main-thread calls run
+inline. Calls before `App.run()` (or from other threads while the app is not
+running) return a failed `Task` with `RuntimeError`.

@@ -30,7 +30,7 @@ pub(crate) fn loop_running() -> bool {
 }
 
 /// Set or clear the crate-level "event loop is running" flag. Called by
-/// ``App.run()`` — set in STARTING, cleared after the loop returns.
+/// ``App.run()`` — set before the native loop starts, cleared after it returns.
 #[pyfunction]
 pub fn set_loop_running(value: bool) {
     LOOP_RUNNING.store(value, Ordering::Release);

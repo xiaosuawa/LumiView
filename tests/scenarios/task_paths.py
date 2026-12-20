@@ -5,6 +5,7 @@ Covers the two scheduling paths deliberately:
 * sync functions run on the App's thread pool and must see the caller's
   contextvars;
 * async functions run on the asyncio loop;
+* a sync callable returning an awaitable is awaited on the asyncio loop;
 * a BaseException from a sync function must settle the Task;
 * before ``run()`` both paths fail with ``RuntimeError`` instead of hanging;
 * during the close negotiation (``CloseRequestedEvent``) both paths are still
@@ -63,6 +64,26 @@ async def _entry() -> None:
     _marker.set("entry")
     assert await task(_read_marker_async) == "entry"
     assert await task(_double, 21) == 42
+    # A sync callable returning an awaitable is treated like an async callable.
+    assert await task(lambda: _double(21)) == 42
+    assert await task(lambda: _read_marker_async()) == "entry"
+
+    # Once the awaitable runs on the asyncio loop, cancellation matches the
+    # async path: the handle is cancelled while the inner coroutine finishes.
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def _wait_for_release() -> str:
+        started.set()
+        await release.wait()
+        return "released"
+
+    cancel_handle = task(lambda: _wait_for_release())
+    await started.wait()
+    assert cancel_handle.cancel() is True
+    assert cancel_handle.cancelled()
+    release.set()
+    await asyncio.sleep(0.05)
 
     # with_timeout: the wrapper fails, but the shared source keeps running.
     latch = app.wait_for(AppEvent.ReopenEvent)

@@ -15,7 +15,7 @@ use muda::{IsMenuItem, MenuEvent, MenuId};
 // Threading: menu events fire on the main thread only (WM_COMMAND via
 // window subclass on Windows, NSMenu action on macOS, GTK activate on
 // Linux). The main thread releases the GIL while the tao loop runs
-// (run_event_loop_detached's py.detach), so Python::with_gil here can
+// (run_event_loop_detached's py.detach), so Python::attach here can
 // never deadlock.
 
 static MENU_EVENT_CALLBACK: OnceLock<Py<PyAny>> = OnceLock::new();

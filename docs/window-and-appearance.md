@@ -157,10 +157,11 @@ opts = WindowOptions(
   1. a `(rgba_bytes, width, height)` tuple (no extra dependencies)
   2. an image file path string (requires `Pillow`)
   3. a `PIL.Image.Image` object (requires `Pillow`)
-- **Theme**: `await win.set_theme(Theme.Dark)` (or `Theme.Light` / `None` to follow
-  the system). Window chrome updates on every platform; switching the WebView's CSS
-  media-query theme is supported only by WebView2 on Windows, while macOS/Linux follow
-  the system.
+- **Theme**: `WindowOptions(theme=...)` applies a theme when the window is created
+  and `await win.set_theme(Theme.Dark)` (or `Theme.Light` / `None` to follow the
+  system) changes it later. Window chrome updates on every platform; switching the
+  WebView's CSS media-query theme is supported only by WebView2 on Windows, while
+  macOS/Linux follow the system.
 - **Mouse interaction**: `set_cursor_icon(CursorIcon)`, `set_cursor_visible(bool)`,
   `set_cursor_grab(bool)`, `set_ignore_cursor_events(bool)` (click-through).
 - **Taskbar progress and attention**: `await win.set_progress_bar(ProgressState.Normal, 65.0)`

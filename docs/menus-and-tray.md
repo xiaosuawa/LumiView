@@ -198,6 +198,9 @@ app = App(
 At runtime, `await app.set_dock_visibility(True/False)` toggles Dock icon visibility
 dynamically.
 
+`await tray.rect()` returns the OS-reported icon bounds `(x, y, width, height)` in
+physical pixels on Windows and macOS; Linux returns `None`.
+
 > **Linux tray limits**: because of the underlying system tray protocol, `tooltip` is
 > unsupported on Linux, and a tray menu cannot be replaced wholesale after creation
 > (assemble the full menu up front when creating it).

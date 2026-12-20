@@ -112,6 +112,15 @@ class TrayIcon:
         if self._tray is not None:
             self._tray.set_visible(visible)
 
+    @main_thread
+    def rect(self) -> tuple[float, float, float, float] | None:
+        """Return the OS-reported icon bounds ``(x, y, width, height)`` in
+        physical pixels, or ``None`` when the platform cannot report it
+        (Linux) or the icon is closed."""
+        if self._tray is None:
+            return None
+        return self._tray.rect()
+
     def __repr__(self) -> str:
         return f"TrayIcon(id={self._id!r})"
 

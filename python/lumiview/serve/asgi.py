@@ -49,7 +49,7 @@ class ASGI(Serve):
         app = App.get()
         loop = app._async_loop
         if loop is None:
-            respond(500, [("Content-Type", "text/plain")], b"App not running")
+            respond(503, [("Content-Type", "text/plain")], b"App is shutting down")
             return
 
         responded = False

@@ -475,10 +475,10 @@ class Menu:
                 item._inner = TaoSubmenu(
                     id=item.id, text=item.text, enabled=item.enabled
                 )
-            cls._register(item)
-            for child in item.items:
-                inner_child = cls._materialize_item(child)
-                item._inner.append(inner_child)
+                cls._register(item)
+                for child in item.items:
+                    inner_child = cls._materialize_item(child)
+                    item._inner.append(inner_child)
         else:
             raise TypeError(
                 f"unsupported menu item: {type(item).__name__} "

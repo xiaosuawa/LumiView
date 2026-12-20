@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import inspect
+import logging
 from dataclasses import dataclass, field
 from typing import (
     TYPE_CHECKING,
@@ -18,6 +19,8 @@ if TYPE_CHECKING:
     from lumiview.window import WindowOptions
 
 from lumiview._utils import match_pattern
+
+_log = logging.getLogger("lumiview.scope")
 
 _F = TypeVar("_F", bound=Callable[..., Any])
 
@@ -261,7 +264,10 @@ class Scope:
             raise RuntimeError("scope.emit() requires window=...")
         prefix = self._full_name("")
         full = f"{prefix}.{event}" if prefix else event
-        window.emit(full, payload)
+        handle = window.emit(full, payload)
+        handle.on_exception(
+            lambda exc: _log.debug("scope event %r was not delivered: %s", full, exc)
+        )
 
     def lookup(self, full_name: str) -> Command | None:
         """Resolve a full command name by walking the tree (longest match wins)."""

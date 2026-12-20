@@ -180,4 +180,7 @@ app = App(
 
 运行期还可通过 `await app.set_dock_visibility(True/False)` 动态切换 Dock 图标显示。
 
+`await tray.rect()` 在 Windows 和 macOS 上返回操作系统报告的图标边界
+`(x, y, width, height)`（物理像素）；Linux 返回 `None`。
+
 > **Linux 托盘限制**：受底层系统托盘协议限制，Linux 上不支持 `tooltip`，且托盘菜单在创建后无法动态整棵替换（建议创建时就装配好完整菜单）。

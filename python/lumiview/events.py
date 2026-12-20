@@ -325,9 +325,10 @@ class AppEvent:
         is no timeout. Call :meth:`prevent` to cancel the exit; a later ``exit()``
         starts over.
 
-        Only negotiated exits dispatch it (``exit()``, the last-window policy, a failing
-        ``entry``/Ready handler) — a process that terminates on its own (macOS
-        ``LoopDestroyed``) only dispatches :class:`ClosedEvent`.
+        Only negotiated exits dispatch it (``exit()``, the last-window policy, Ctrl+C).
+        Forced exits (a failing ``entry`` or uncaught ``SystemExit``, and macOS
+        ``LoopDestroyed``) only dispatch :class:`ClosedEvent`; a failing ``Ready``
+        handler is logged and does not initiate an exit at all.
         """
 
         exit_code: int = 0

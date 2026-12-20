@@ -5,6 +5,7 @@ import concurrent.futures
 import contextvars
 import inspect
 import logging
+import threading
 import time
 from typing import (
     Any,
@@ -470,6 +471,9 @@ def task(
     ``RuntimeError`` before ``run()`` and ``AppClosedError`` once the native loop
     returned; work started during the close phase is allowed but cancelled when the
     loop is finalized.
+
+    A sync callable that returns an awaitable is treated like an async callable once
+    the callable has returned: the awaitable runs on the asyncio loop.
     """
     from lumiview.app import App, AppClosedError, AppState
 
@@ -483,7 +487,9 @@ def task(
     state = app.state
     if state is AppState.CREATED:
         # App exists but run() has not started the loop/pool yet.
-        return Task._failed(RuntimeError("App is not running — call App.run() first"))
+        return Task._failed(
+            RuntimeError("App is not running — call App.run() first")
+        )
     if not app.is_running:
         return Task._failed(AppClosedError())
 
@@ -501,10 +507,62 @@ def task(
         except RuntimeError:
             # The pool closed between the admission check and submit().
             return Task._failed(AppClosedError())
-        return Task._from_future(future)
+
+        awaiting = threading.Event()
+
+        def _cancel() -> bool:
+            if awaiting.is_set():
+                # Once the awaitable is on the asyncio loop, match the async
+                # branch: cancelling marks this handle, not the inner work.
+                return True
+            return future.cancel()
+
+        handle: Task[T] = Task(_on_cancel=_cancel)
+
+        def _propagate(f: concurrent.futures.Future[Any]) -> None:
+            if f.cancelled():
+                # Bypass _on_cancel: `f` is already cancelled, so cancel directly.
+                handle._future.cancel()
+                return
+            exc = f.exception()
+            if exc is not None:
+                handle._settle(exc=exc)
+                return
+            result = f.result()
+            if not inspect.isawaitable(result):
+                handle._settle(result=result)
+                return
+            awaiting.set()
+
+            async def _await_result() -> None:
+                if not app.is_running:
+                    if inspect.iscoroutine(result):
+                        result.close()
+                    handle._settle(exc=AppClosedError())
+                    return
+                try:
+                    value = await result
+                except asyncio.CancelledError as exc:
+                    handle._settle(exc=exc)
+                    raise
+                except BaseException as exc:
+                    handle._settle(exc=exc)
+                    return
+                handle._settle(result=value)
+
+            if not app._spawn(_await_result(), context=ctx):
+                awaiting.clear()
+                if inspect.iscoroutine(result):
+                    result.close()
+                handle._settle(exc=AppClosedError())
+
+        future.add_done_callback(_propagate)
+        return handle
 
     if app.async_loop is None:
-        return Task._failed(RuntimeError("App is not running — call App.run() first"))
+        return Task._failed(
+            RuntimeError("App is not running — call App.run() first")
+        )
 
     handle: Task[T] = Task()
     ctx = contextvars.copy_context()

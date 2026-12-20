@@ -138,7 +138,7 @@ opts = WindowOptions(
   1. `(rgba_bytes, width, height)` 元组（零额外依赖）
   2. 图片文件路径字符串（需安装 `Pillow`）
   3. `PIL.Image.Image` 对象（需安装 `Pillow`）
-- **主题**：`await win.set_theme(Theme.Dark)`（或 `Theme.Light` / `None` 跟随系统）。窗口边框全平台生效，WebView 网页媒体查询主题切换仅 Windows WebView2 支持，macOS/Linux 跟随系统。
+- **主题**：`WindowOptions(theme=...)` 在创建窗口时应用主题，`await win.set_theme(Theme.Dark)`（或 `Theme.Light` / `None` 跟随系统）可稍后修改。窗口边框全平台生效，WebView 网页媒体查询主题切换仅 Windows WebView2 支持，macOS/Linux 跟随系统。
 - **鼠标交互**：`set_cursor_icon(CursorIcon)`、`set_cursor_visible(bool)`、`set_cursor_grab(bool)`、`set_ignore_cursor_events(bool)`（鼠标穿透）。
 - **任务栏进度与提醒**：`await win.set_progress_bar(ProgressState.Normal, 65.0)`（Windows），`await win.request_user_attention(AttentionType.Informational)`。
 - **平台专属方法**：如 `set_skip_taskbar`（Windows/Linux）、`set_badge_label`（macOS）、`set_badge_count`（Linux）等；若在不支持的平台上调用，返回的 `Task` 会以 `NotImplementedError` 失败。

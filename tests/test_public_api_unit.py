@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+import gc
+import logging
 import threading
+from types import SimpleNamespace
 
 import pytest
 
 from lumiview import (
     App,
     AppState,
+    CloseBehavior,
     Subscription,
+    Task,
     Window,
     WindowClosedError,
 )
@@ -114,6 +119,58 @@ def test_window_identity_is_read_only():
         raise AssertionError("Window.bridge must be read-only")
 
 
+def test_scope_emit_observes_a_failed_emit_task(caplog):
+    from lumiview.scope import Scope
+
+    class FakeWindow:
+        def emit(self, event, payload):
+            return Task._failed(ValueError("window closed"))
+
+    with caplog.at_level(logging.ERROR, logger="lumiview.task"):
+        Scope("ns").emit("changed", window=FakeWindow())
+        gc.collect()
+
+    assert not [
+        record for record in caplog.records if "never retrieved" in record.getMessage()
+    ]
+
+
+def test_window_controls_observes_a_failed_emit_task(caplog):
+    from lumiview.plugins.window_controls import WindowControls
+
+    class FakeWindow:
+        def emit(self, event, payload):
+            return Task._failed(ValueError("window closed"))
+
+    with caplog.at_level(logging.ERROR, logger="lumiview.task"):
+        WindowControls()._emit_maximized(FakeWindow())
+        gc.collect()
+
+    assert not [
+        record for record in caplog.records if "never retrieved" in record.getMessage()
+    ]
+
+
+def test_window_close_handlers_done_returns_after_teardown(monkeypatch):
+    window = object.__new__(Window)
+    window._close_lock = threading.Lock()
+    window._close_pending = True
+    window._closed = True
+    window._window = None
+    window._win_id = 1
+    window._close_behavior = CloseBehavior.Close
+
+    def fail(*args, **kwargs):
+        raise AssertionError("a closed window must not be closed again")
+
+    monkeypatch.setattr(Window, "close", fail)
+    monkeypatch.setattr(Window, "hide", fail)
+
+    window._on_close_handlers_done(SimpleNamespace(prevented=False))
+
+    assert window._close_pending is False
+
+
 def test_menu_items_view_and_item_copy():
     menu = Menu.default_app_menu()
     assert isinstance(menu.items, tuple)
@@ -134,6 +191,79 @@ def _running_app(monkeypatch) -> App:
     app._main_tid = threading.get_ident()
     monkeypatch.setattr(App, "_instance", app)
     return app
+
+
+def test_call_on_main_runs_inline_before_run_on_main_thread(monkeypatch):
+    app = object.__new__(App)
+    app._state = AppState.CREATED
+    app._main_tid = threading.get_ident()
+    monkeypatch.setattr(App, "_instance", app)
+
+    handle = app.call_on_main(lambda: 42)
+
+    assert handle.done()
+    assert handle.result() == 42
+
+
+def test_call_on_main_from_another_thread_before_run_fails(monkeypatch):
+    app = object.__new__(App)
+    app._state = AppState.CREATED
+    app._main_tid = threading.get_ident()
+    monkeypatch.setattr(App, "_instance", app)
+    seen: list[Task[int]] = []
+
+    def worker():
+        seen.append(app.call_on_main(lambda: 42))
+
+    thread = threading.Thread(target=worker)
+    thread.start()
+    thread.join()
+
+    assert len(seen) == 1
+    assert isinstance(seen[0].exception(), RuntimeError)
+
+
+def test_call_on_main_before_run_fails_even_on_main_thread(monkeypatch):
+    app = object.__new__(App)
+    app._state = AppState.CREATED
+    app._main_tid = None
+    monkeypatch.setattr(App, "_instance", app)
+
+    handle = app.call_on_main(lambda: 42)
+
+    assert isinstance(handle.exception(), RuntimeError)
+
+
+def test_submenu_materialize_does_not_duplicate_children(monkeypatch):
+    app = _running_app(monkeypatch)
+    app._menu_items = {}
+
+    class FakeSubmenu:
+        def __init__(self, **kwargs):
+            self.items = []
+
+        def append(self, item):
+            self.items.append(item)
+
+    class FakeItem:
+        def __init__(self, **kwargs):
+            pass
+
+    import lumiview.menu as menu_module
+
+    monkeypatch.setattr(menu_module, "TaoSubmenu", FakeSubmenu)
+    monkeypatch.setattr(menu_module, "TaoMenuItem", FakeItem)
+
+    menu = Submenu(
+        text="File",
+        items=[MenuItem(text="Open", id="open-materialize-once")],
+    )
+
+    first = Menu._materialize_item(menu)
+    second = Menu._materialize_item(menu)
+
+    assert first is second
+    assert len(first.items) == 1
 
 
 class _FailingMenu:

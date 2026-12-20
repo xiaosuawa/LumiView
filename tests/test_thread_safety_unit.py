@@ -138,6 +138,7 @@ def test_submenu_edits_are_serialized_on_the_main_thread(monkeypatch):
 def test_drain_commands_settles_base_exception():
     """A BaseException from a queued command must still settle its Task."""
     app = object.__new__(App)
+    app._state = AppState.RUNNING
     app._cmd_queue = queue.Queue()
     app._pending = {}
     app._pending_lock = threading.Lock()
@@ -155,3 +156,27 @@ def test_drain_commands_settles_base_exception():
     exc = handle.exception()
     assert isinstance(exc, SystemExit)
     assert exc.code == 3
+
+
+def test_drain_commands_does_not_run_after_stop():
+    """Commands left in the queue after teardown must not touch native objects."""
+    app = object.__new__(App)
+    app._state = AppState.STOPPED
+    app._cmd_queue = queue.Queue()
+    app._pending = {}
+    app._pending_lock = threading.Lock()
+    called: list[bool] = []
+    handle: Task[None] = Task()
+    app._pending["late"] = handle
+
+    def run_late() -> None:
+        called.append(True)
+
+    app._cmd_queue.put(("late", run_late, (), {}))
+    app._drain_commands()
+
+    assert called == []
+    assert handle.done()
+    from lumiview import AppClosedError
+
+    assert isinstance(handle.exception(), AppClosedError)
