@@ -57,9 +57,8 @@ export function getClient(): LumiViewClient {
 
 /** True when the page runs inside a LumiView window with a live bridge. */
 export function isLumiView(): boolean {
-  return (
-    typeof (globalThis as { __LUMIVIEW__?: unknown }).__LUMIVIEW__ === "object"
-  );
+  const client = (globalThis as { __LUMIVIEW__?: unknown }).__LUMIVIEW__;
+  return typeof client === "object" && client !== null;
 }
 
 /** Wire protocol version reported by the injected client. */

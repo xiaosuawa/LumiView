@@ -114,6 +114,22 @@ test("npm facade rejects (not throws) when the client is missing", async () => {
   await assert.rejects(facade.invokeAs("ping"), /not running inside a LumiView window/);
 });
 
+test("npm facade treats a null bridge global as missing", async () => {
+  const facade = await import("../dist/index.mjs");
+  const previous = globalThis.__LUMIVIEW__;
+  globalThis.__LUMIVIEW__ = null;
+
+  try {
+    assert.equal(facade.isLumiView(), false);
+  } finally {
+    if (previous === undefined) {
+      delete globalThis.__LUMIVIEW__;
+    } else {
+      globalThis.__LUMIVIEW__ = previous;
+    }
+  }
+});
+
 test("windowControls() maps to scoped commands", async () => {
   const calls = [];
   const listened = [];
