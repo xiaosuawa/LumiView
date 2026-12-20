@@ -45,10 +45,10 @@ from lumiview._core import (
 )
 
 from lumiview.events import AppBaseEvent, AppEvent
-from lumiview.task import Task, run_async
+from lumiview.task import Task, task
 from lumiview._utils import (
     Subscription,
-    _dispatch_event,
+    dispatch_event,
     fmt_ms,
     main_thread,
     wait_for_event,
@@ -126,6 +126,8 @@ class App:
         self._exit_code = 0
         # An exit request was accepted and has not been prevented.
         self._exit_requested = threading.Event()
+        # A forced exit skips close handlers and cannot be prevented.
+        self._forced_exit = False
 
         self._event_loop: TaoEventLoop | None = None
         self._proxy: TaoEventLoopProxy | None = None
@@ -346,7 +348,7 @@ class App:
             try:
                 result = fn(*args, **kwargs)
                 self._respond(req_id, result, None)
-            except Exception as exc:
+            except BaseException as exc:
                 self._respond(req_id, None, exc)
         if n:
             _log.debug("drained %d main-thread command(s) in %.1fms", n, fmt_ms(t0))
@@ -400,7 +402,7 @@ class App:
         """Dispatch an app event; returns a completion ``Task`` or ``None``."""
         with self._handlers_lock:
             entries = list(self._handlers.get(type(event), ()))
-        return _dispatch_event(self, entries, event)
+        return dispatch_event(self, entries, event)
 
     # Menu / tray events (GUI thread → asyncio loop)
 
@@ -412,7 +414,7 @@ class App:
         ev = AppEvent.MenuItemActivatedEvent(id=event.id, menu_item=item)
         if item is not None:
             # Per-item callbacks first, in registration order (no `where`).
-            _dispatch_event(
+            dispatch_event(
                 self, [(fn, None) for fn in list(item._activate_callbacks)], ev
             )
         self._emit(ev)
@@ -574,7 +576,8 @@ class App:
         """Request a graceful shutdown; ``run()`` returns *code*.
 
         The first request wins. Close handlers run first and may cancel with
-        ``event.prevent()``.
+        ``event.prevent()``. By contrast, uncaught exceptions in ``entry`` force
+        the app to exit without close negotiation.
         """
         if not self.is_running or self._exit_requested.is_set():
             return
@@ -595,6 +598,31 @@ class App:
         except Exception:
             _log.exception("could not post %r to the native loop", cmd)
 
+    @staticmethod
+    def _system_exit_code(exc: SystemExit) -> int:
+        """Return the integer exit code carried by *exc*."""
+        code = exc.code
+        if code is None:
+            return 0
+        if isinstance(code, int):
+            return code
+        _log.error("SystemExit: %s", code)
+        return 1
+
+    def _force_exit(self, code: int) -> None:
+        """Request an immediate exit without close negotiation (any thread)."""
+        if not self.is_running or self._forced_exit:
+            return
+        if not self.is_async_thread():
+            # A sync entry can fail on a thread-pool thread.
+            self._call_soon_threadsafe(lambda: self._force_exit(code))
+            return
+        self._forced_exit = True
+        self._exit_requested.set()
+        self._exit_code = code
+        _log.info("App %r forced to exit (code=%d)", self._name, code)
+        self._wake_main("exit-now")
+
     # Close phase (asyncio thread) and teardown (main thread)
 
     async def _negotiate_exit(self, code: int) -> None:
@@ -614,6 +642,8 @@ class App:
             done = self._emit(event)
             if done is not None:
                 await done
+            if self._forced_exit:
+                return
             if event.prevented:
                 self._exit_requested.clear()
                 _log.info("App %r shutdown prevented", self._name)
@@ -826,19 +856,25 @@ class App:
         self._event_loop.set_dock_visibility(visible)
 
     def _run_asyncio(self, entry: Callable | None) -> None:
-
         async def _main() -> None:
             # Ready handlers finish before entry starts; a failing handler is only
             # logged (the remaining ones still run) and does not abort the startup.
             ready = self._emit(AppEvent.ReadyEvent())
             if ready is not None:
                 await ready
+            # A forced exit during Ready handling must not start the entry point.
+            if self._forced_exit:
+                return
+
+            def on_exception(exc: BaseException) -> None:
+                if isinstance(exc, SystemExit):
+                    self._force_exit(self._system_exit_code(exc))
+                else:
+                    _log.exception("Error in entry point", exc_info=exc)
+                    self._force_exit(1)
+
             if entry is not None:
-                try:
-                    await run_async(entry)
-                except Exception:
-                    _log.exception("Error in entry point")
-                    self.exit(1)
+                task(entry).on_exception(on_exception)
 
         try:
             self._async_loop = asyncio.new_event_loop()
@@ -854,8 +890,11 @@ class App:
         loop = self._async_loop
         try:
             loop.run_forever()
+        except SystemExit as exc:
+            self._force_exit(self._system_exit_code(exc))
         except BaseException:
             _log.exception("Asyncio loop crashed")
+            self._force_exit(1)
         finally:
             # Close on the loop thread, right after run_forever returns.
             try:

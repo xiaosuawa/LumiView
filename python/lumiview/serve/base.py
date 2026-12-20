@@ -110,7 +110,7 @@ class Handler(Serve):
                 # The window may already be gone — do not answer, just unwind.
                 _log.debug("serve handler cancelled during shutdown")
                 raise
-            except BaseException:
+            except Exception:
                 _log.exception("Serve handler raised an exception")
                 if app.is_running:
                     _once(

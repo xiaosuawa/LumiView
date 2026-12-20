@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import functools
 import logging
 import re
@@ -38,7 +37,7 @@ def passes_where(where: Callable[[E], bool] | None, event: E) -> bool:
         return False
 
 
-def _dispatch_event(
+def dispatch_event(
     app: "App",
     entries: list[tuple[Callable[..., Any], Callable[[Any], bool] | None]],
     event: Event,
@@ -47,9 +46,11 @@ def _dispatch_event(
 
     Returns a Task that settles when every handler finished, or ``None`` when
     there is no loop or no handlers. ``where`` filters run on the loop thread and
-    a handler failure is logged (the remaining handlers still run). Cancellation
-    settles the Task with ``None`` and re-raises, so a shutdown does not surface
-    as an error in a preventable event's GUI-thread caller.
+    a handler failure is logged (the remaining handlers still run). A
+    :class:`SystemExit` from a filter or handler stops dispatch and requests a
+    forced exit. Cancellation settles the Task with ``None`` and re-raises, so a
+    shutdown does not surface as an error in a preventable event's GUI-thread
+    caller.
     """
     if not entries or app._async_loop is None:
         return None
@@ -65,17 +66,21 @@ def _dispatch_event(
     done: Task[None] = Task()
 
     async def _dispatch() -> None:
-        for fn, where in entries:
-            if not passes_where(where, event):
-                continue
-            try:
-                await run_async(fn, event)
-            except asyncio.CancelledError:
-                done._settle(result=None)
-                raise
-            except BaseException:
-                _log.exception("Error in %s handler: %s", type(event).__name__, fn)
-        done._settle(result=None)
+        try:
+            for fn, where in entries:
+                try:
+                    if not passes_where(where, event):
+                        continue
+                    await run_async(fn, event)
+                except SystemExit as exc:
+                    app._force_exit(app._system_exit_code(exc))
+                    return
+                except Exception:
+                    _log.exception("Error in %s handler: %s", type(event).__name__, fn)
+        finally:
+            # Also settles on cancellation and unexpected BaseExceptions: a
+            # GUI-thread caller may be blocked on done.result().
+            done._settle(result=None)
 
     if not app._spawn(_dispatch()):
         done._settle(result=None)

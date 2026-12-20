@@ -53,7 +53,9 @@ async def on_closed(event: AppEvent.ClosedEvent):
     print(f"应用已完全退出，退出码: {event.exit_code}")
 ```
 
-> **关于 `entry` 异常**：`app.run(main)` 中的 `main` 若抛出未捕获异常，框架会记录错误日志并自动调用 `app.exit(1)`，最终 `app.run()` 返回 `1`。
+> **关于 `entry` 异常**：`app.run(main)` 中的 `main` 若抛出未捕获异常，框架会记录错误日志并强制以退出码 `1` 退出，跳过 `CloseRequestedEvent`，因此关闭处理器无法阻止；内部清理和 `ClosedEvent` 仍会执行。如果需要可协商的退出，请调用 `app.exit(1)`。
+
+> **关于 `sys.exit()`**：`entry` 或事件处理器中未捕获的 `SystemExit` 会以对应退出码强制退出应用，并跳过 `CloseRequestedEvent`，因此关闭处理器无法阻止。内部清理和 `ClosedEvent` 仍会执行。如果希望走正常的关闭协商，请使用 `app.exit()`。
 
 ---
 

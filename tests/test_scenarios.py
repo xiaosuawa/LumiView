@@ -116,6 +116,16 @@ def test_entry_raises_exit1():
     assert code == 1
 
 
+def test_entry_sys_exit():
+    code = run_scenario("entry_sys_exit")
+    assert code == 0
+
+
+def test_event_sys_exit():
+    code = run_scenario("event_sys_exit")
+    assert code == 0
+
+
 def test_window_html_eval_js():
     code = run_scenario("window_html_eval_js")
     assert code == 0

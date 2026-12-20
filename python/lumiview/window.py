@@ -17,7 +17,7 @@ from lumiview.scope import InitContext
 from lumiview.serve.base import Serve
 from lumiview._utils import (
     Subscription,
-    _dispatch_event,
+    dispatch_event,
     copy_signature_for_classmethod,
     fmt_ms,
     main_thread,
@@ -1327,7 +1327,7 @@ class Window:
         with self._handlers_lock:
             entries = list(self._handlers.get(type(event), ()))
 
-        return _dispatch_event(self._app, entries, event)
+        return dispatch_event(self._app, entries, event)
 
     # Waiting
 

@@ -67,8 +67,15 @@ async def on_closed(event: AppEvent.ClosedEvent):
 ```
 
 > **On `entry` exceptions**: if `main` in `app.run(main)` raises an uncaught exception,
-> the framework logs the error and calls `app.exit(1)` automatically, so `app.run()`
-> returns `1`.
+> the framework logs the error and forces the app to exit with code `1`. Close
+> negotiation is skipped, so `CloseRequestedEvent` handlers cannot prevent it;
+> internal teardown and `ClosedEvent` still run. Use `app.exit(1)` if the exit should
+> be negotiable.
+
+> **On `sys.exit()`**: an uncaught `SystemExit` from `entry` or an event handler
+> forces the app to exit with its status code and skips `CloseRequestedEvent`, so
+> close handlers cannot prevent it. Internal teardown and `ClosedEvent` still run.
+> Use `app.exit()` when the exit should go through normal close negotiation.
 
 ---
 

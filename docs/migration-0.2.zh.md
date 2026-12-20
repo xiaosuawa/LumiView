@@ -89,7 +89,7 @@ window.__LUMIVIEW__.plugins.window.minimize();
     调用 `event.prevent()` 可以取消退出。
   - `AppEvent.ClosedEvent(exit_code=...)` — 原生资源释放后派发；无法阻止。
 - `AppClosedError()` 不再接受 `app_name` 参数。
-- `app.run(entry)` 的入口函数抛出未捕获异常时，现在会以退出码 `1` 退出。
+- `app.run(entry)` 的入口函数抛出未捕获异常时，现在会以退出码 `1` 强制退出（跳过关闭协商）。
 
 ```python
 # 0.1.x

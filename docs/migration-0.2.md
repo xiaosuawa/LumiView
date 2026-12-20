@@ -93,7 +93,8 @@ The legacy `.window` namespace maps to `window.__LUMIVIEW__.plugins.window`.
   - `AppEvent.ClosedEvent(exit_code=...)` — dispatched after native resources have
     been released; it cannot be prevented.
 - `AppClosedError()` no longer accepts an `app_name` argument.
-- An unhandled exception in the `app.run(entry)` entry point now exits with code `1`.
+- An unhandled exception in the `app.run(entry)` entry point now forces an exit with
+  code `1` (close negotiation is skipped).
 
 ```python
 # 0.1.x

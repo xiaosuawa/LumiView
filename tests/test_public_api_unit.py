@@ -43,6 +43,7 @@ def test_a_committed_exit_keeps_the_request_latched():
     app._state = AppState.RUNNING
     app._exit_code = 0
     app._exit_requested = threading.Event()
+    app._forced_exit = False
     app._handlers = {}
     app._handlers_lock = threading.Lock()
     app._async_loop = None

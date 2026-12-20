@@ -10,6 +10,7 @@ import time
 from lumiview import App, AppState
 from lumiview.menu import Menu, MenuItem, Submenu
 from lumiview.scope import Scope, iter_tree
+from lumiview.task import Task
 
 
 def _app() -> App:
@@ -132,3 +133,25 @@ def test_submenu_edits_are_serialized_on_the_main_thread(monkeypatch):
 
     assert submenu.items == []
     assert native.items == []
+
+
+def test_drain_commands_settles_base_exception():
+    """A BaseException from a queued command must still settle its Task."""
+    app = object.__new__(App)
+    app._cmd_queue = queue.Queue()
+    app._pending = {}
+    app._pending_lock = threading.Lock()
+
+    handle: Task[None] = Task()
+    app._pending["req"] = handle
+
+    def raises() -> None:
+        raise SystemExit(3)
+
+    app._cmd_queue.put(("req", raises, (), {}))
+    app._drain_commands()
+
+    assert handle.done()
+    exc = handle.exception()
+    assert isinstance(exc, SystemExit)
+    assert exc.code == 3

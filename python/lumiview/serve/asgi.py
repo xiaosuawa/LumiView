@@ -74,7 +74,7 @@ class ASGI(Serve):
             except asyncio.TimeoutError:
                 _log.error(f"ASGI app did not complete within {self._timeout:.1f}s")
                 _once(504, [("Content-Type", "text/plain")], b"Gateway Timeout")
-            except BaseException:
+            except Exception:
                 _log.exception("ASGI app raised an exception")
                 if app.is_running:
                     _once(500, [("Content-Type", "text/plain")], b"Internal Server Error")
