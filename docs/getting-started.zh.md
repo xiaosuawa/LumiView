@@ -2,7 +2,7 @@
 
 ## 环境要求与安装
 
-- **Python >= 3.10**（同时支持 Free-threaded 无 GIL 构建，如 Python 3.14t / 3.15t）
+- **Python >= 3.11**（同时支持 Free-threaded 无 GIL 构建，如 Python 3.14t / 3.15t）
 - **预编译 Wheel**：Linux x86_64 / aarch64、Windows x64 / x86、macOS arm64 / x86_64
 - **操作系统与系统 WebView 运行时**：
   - **Windows**：WebView2（Windows 10/11 通常已内置）

@@ -161,7 +161,7 @@ For runnable code, see the [`examples/`](examples/) directory.
 - [x] Custom titlebar
 - [x] Native menus (muda)
 - [x] System tray (tray-icon)
-- [x] abi3 + cp314t + abi3.abi3t wheel builds (CPython 3.10+ / free-threaded 3.14+)
+- [x] abi3 + cp314t + abi3.abi3t wheel builds (CPython 3.11+ / free-threaded 3.14+)
 - [ ] API stabilization
 - [ ] Complete documentation site
 

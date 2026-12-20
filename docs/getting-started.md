@@ -2,7 +2,7 @@
 
 ## Requirements and installation
 
-- **Python >= 3.10** (free-threaded builds without the GIL are supported too, such as Python 3.14t / 3.15t)
+- **Python >= 3.11** (free-threaded builds without the GIL are supported too, such as Python 3.14t / 3.15t)
 - **Prebuilt wheels**: Linux x86_64 / aarch64, Windows x64 / x86, macOS arm64 / x86_64
 - **Operating system and system WebView runtime**:
   - **Windows**: WebView2 (usually bundled with Windows 10/11)

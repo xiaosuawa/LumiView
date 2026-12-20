@@ -2,7 +2,7 @@ name: Build
 
 # Release wheels. The matrix is the three stable-ABI families PyO3 supports:
 #
-#   cp310-abi3        GIL-enabled CPython 3.10+   (pyo3/abi3-py310)
+#   cp311-abi3        GIL-enabled CPython 3.11+   (pyo3/abi3-py311)
 #   cp314-cp314t      free-threaded CPython 3.14  (version-specific)
 #   cp315-abi3.abi3t  GIL-enabled *and* free-threaded CPython 3.15+
 #                     (PEP 803 compressed tag; pyo3/abi3t-py315)
@@ -133,7 +133,7 @@ jobs:
       - name: Verify wheel tags and contents
         run: >
           python .github/scripts/verify_wheel.py
-          cp310-abi3 cp314-cp314t cp315-abi3.abi3t
+          cp311-abi3 cp314-cp314t cp315-abi3.abi3t
 
       - name: Smoke import
         env:

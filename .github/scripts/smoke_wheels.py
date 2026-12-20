@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 TAGS = (
-    ("cp310-abi3", "PY312"),
+    ("cp311-abi3", "PY312"),
     ("cp314-cp314t", "PY314T"),
     ("cp315-abi3.abi3t", "PY315T"),
 )

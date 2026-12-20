@@ -8,7 +8,7 @@ authors = [{ name = "校溯", email = "xiaosu@xiaosu.icu" }]
 description = "Pythonic desktop window + webview — lightweight, async-first, no toolchain required."
 readme = "README.md"
 version = "0.2.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = ["wryview~=0.6.1", "cattrs~=26.1", "typing_extensions~=4.11"]
 license = "MPL-2.0"
 license-files = ["LICENSE"]
@@ -24,7 +24,6 @@ keywords = [
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -48,7 +47,7 @@ Discussions = "https://github.com/xiaosuawa/LumiView/discussions"
 [tool.maturin]
 python-source = "python"
 module-name = "lumiview._core"
-features = ["pyo3/extension-module", "pyo3/abi3-py310", "pyo3/abi3t-py315"]
+features = ["pyo3/extension-module", "pyo3/abi3-py311", "pyo3/abi3t-py315"]
 manylinux = "off"
 # The page-side JS client is generated from js/ and git-ignored, so maturin
 # would otherwise skip it in both the wheel and the sdist.

@@ -38,8 +38,8 @@ body:
     attributes:
       label: Python Version - Python 版本
       description: |
-        LumiView requires Python >= 3.10.
-        LumiView 要求 Python >= 3.10。
+        LumiView requires Python >= 3.11.
+        LumiView 要求 Python >= 3.11。
       placeholder: "3.12"
     validations:
       required: true

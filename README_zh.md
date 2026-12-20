@@ -156,7 +156,7 @@ logging.getLogger("lumiview").setLevel(logging.DEBUG)  # + 调度 / 事件派发
 - [x] 自定义标题栏
 - [x] 原生菜单 (muda)
 - [x] 系统托盘 (tray-icon)
-- [x] abi3 + cp314t + abi3.abi3t wheel 构建（CPython 3.10+ / free-threaded 3.14+）
+- [x] abi3 + cp314t + abi3.abi3t wheel 构建（CPython 3.11+ / free-threaded 3.14+）
 - [ ] API 稳定化
 - [ ] 完整文档站点
 
