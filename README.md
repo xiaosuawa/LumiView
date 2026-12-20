@@ -64,6 +64,7 @@ Start with the [documentation index](docs/README.md) and its three-minute mental
 - [Plugins & Permissions](docs/plugins-and-permissions.md) — `Scope` trees, `ScopePermission` chains and custom plugins
 - [Serve Protocols](docs/serve-protocols.md) — `Static`, `Handler`, `WSGI` and `ASGI` over `lumiview://`
 - [Native Menus & Tray](docs/menus-and-tray.md) — menu trees, accelerators, tray icons and close-to-tray
+- [NiceGUI inside LumiView](docs/nicegui.md) — serving a NiceGUI app on a local uvicorn server inside LumiView's event loop
 - [Migrating to 0.2.0](docs/migration-0.2.md) — deprecated aliases, structural changes and the 0.1.x upgrade checklist
 
 > Chinese translations live next to the English docs (`docs/*.zh.md`), starting with the
@@ -82,18 +83,18 @@ macOS (arm64, x86_64).
 ## Quick Start
 
 ```python
-from lumiview import App, Window, WindowOptions
+from lumiview import App, Window
 
 app = App(name="HelloLumiView")
 
 async def main():
-    win = await Window.create(WindowOptions(
+    win = await Window.create(
         title="Hello LumiView!",
         url="https://example.com",
         width=900, height=640,
         devtools=True,
-    ))
-    await win.wait_loaded()          # PageLoadFinishedEvent, race-free
+    )
+    await win.wait_loaded()
     title = await win.eval_js("document.title")
     print(f"Page title: {title}")
 
@@ -141,6 +142,7 @@ For runnable code, see the [`examples/`](examples/) directory.
 | [`events.py`](examples/events.py) | App/Window events, JS→Python `JsEvent`, one-shot waits, Python→JS `emit` |
 | [`fastapi_demo.py`](examples/fastapi_demo.py) | FastAPI running via `source=ASGI(...)` |
 | [`django_demo.py`](examples/django_demo.py) | Django running via `source=WSGI(...)` — template rendering, form POST, JSON APIs |
+| [`nicegui_app.py`](examples/nicegui_app.py) | NiceGUI served by uvicorn and loaded in a LumiView window |
 | [`menu.py`](examples/menu.py) | Native menus — accelerators, `on_activate` callbacks, macOS app menu / Windows window menu bar |
 | [`tray.py`](examples/tray.py) | System tray — close-to-tray pattern, tray context menu |
 

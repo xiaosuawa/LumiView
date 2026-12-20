@@ -64,6 +64,7 @@ flowchart TB
 - [插件与权限系统](docs/plugins-and-permissions.zh.md) — `Scope` 命令树、`ScopePermission` 权限链与自定义插件
 - [Serve 自定义协议](docs/serve-protocols.zh.md) — 通过 `lumiview://` 运行 `Static`、`Handler`、`WSGI` 与 `ASGI`
 - [原生菜单与系统托盘](docs/menus-and-tray.zh.md) — 菜单树、快捷键、托盘图标与 close-to-tray
+- [在 LumiView 中使用 NiceGUI](docs/nicegui.zh.md) — 在 LumiView 的事件循环中通过本地 uvicorn 服务 NiceGUI
 - [迁移到 0.2.0](docs/migration-0.2.zh.md) — 废弃别名、结构性变更与 0.1.x 升级检查清单
 
 > 英文版见 [README.md](README.md)（文档为 `docs/*.md`）。
@@ -80,18 +81,18 @@ npm install lumiview        # 可选：随前端打包的类型化 JS 客户端
 ## 快速开始
 
 ```python
-from lumiview import App, Window, WindowOptions
+from lumiview import App, Window
 
 app = App(name="HelloLumiView")
 
 async def main():
-    win = await Window.create(WindowOptions(
+    win = await Window.create(
         title="Hello LumiView!",
         url="https://example.com",
         width=900, height=640,
         devtools=True,
-    ))
-    await win.wait_loaded()          # 等待 PageLoadFinishedEvent，无竞态
+    )
+    await win.wait_loaded()
     title = await win.eval_js("document.title")
     print(f"Page title: {title}")
 
@@ -136,6 +137,7 @@ logging.getLogger("lumiview").setLevel(logging.DEBUG)  # + 调度 / 事件派发
 | [`events.py`](examples/events.py) | App/Window 事件、JS→Python `JsEvent`、一次性等待、Python→JS `emit` |
 | [`fastapi_demo.py`](examples/fastapi_demo.py) | FastAPI 通过 ``source=ASGI(...)`` 运行 |
 | [`django_demo.py`](examples/django_demo.py) | Django 通过 ``source=WSGI(...)`` 运行 — 模板渲染、表单 POST、JSON API |
+| [`nicegui_app.py`](examples/nicegui_app.py) | 由 uvicorn 提供 NiceGUI 并加载到 LumiView 窗口 |
 | [`menu.py`](examples/menu.py) | 原生菜单 — 加速键、`on_activate` 回调、macOS 应用菜单 / Windows 窗口菜单栏 |
 | [`tray.py`](examples/tray.py) | 系统托盘 — close-to-tray 模式、托盘右键菜单 |
 

@@ -28,6 +28,7 @@ When using LumiView, you only need to remember four core ideas:
 | [Plugins & Permissions](plugins-and-permissions.md) | The `Scope` command tree, `ScopePermission` chains, `Plugin` lifecycle hooks and a custom-plugin walkthrough |
 | [Serve Protocols](serve-protocols.md) | Running local assets and web frameworks without a port: `Static`, `Handler`, `WSGI` (Django/Flask) and `ASGI` (FastAPI) |
 | [Native Menus & Tray](menus-and-tray.md) | Data-only menu trees, accelerators and callbacks, macOS/Windows menu bars and cross-platform tray-resident apps |
+| [NiceGUI inside LumiView](nicegui.md) | Serving a NiceGUI app on a local uvicorn server inside LumiView's event loop |
 | [Migrating to 0.2.0](migration-0.2.md) | Deprecated aliases, structural breaking changes, native dependency updates and an upgrade checklist for 0.1.x users |
 
 > Chinese translations live next to the English docs (`docs/*.zh.md`), starting with
