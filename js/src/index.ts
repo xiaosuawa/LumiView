@@ -66,7 +66,7 @@ export function protocol(): number {
   return getClient().v;
 }
 
-/** LumiView version that injected this client (e.g. ``"0.2.0rc1"``). */
+/** LumiView version that injected this client. */
 export function build(): string {
   return getClient().build;
 }

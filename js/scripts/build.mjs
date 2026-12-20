@@ -4,6 +4,7 @@
  * Outputs (all git-ignored):
  *
  * * ``dist/index.mjs`` / ``dist/index.cjs`` / ``dist/index.d.ts`` — npm package
+ * * ``build/inject.iife.js`` — readable debug / JS-test copy (never packaged)
  * * ``../python/lumiview/_bridge_client.py`` — injected client, embedded in the
  *   wheel (see ``lumiview.bridge.client_script``)
  *
@@ -21,6 +22,7 @@ import { build } from "esbuild";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = path.resolve(root, "..");
 const dist = path.join(root, "dist");
+const buildDir = path.join(root, "build");
 
 const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
 const version = pkg.version;
@@ -32,6 +34,8 @@ const pyVersion = /^version\s*=\s*"(.+?)"/m.exec(pyproject)?.[1];
 // version) must not leak into the npm package.
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
+rmSync(buildDir, { recursive: true, force: true });
+mkdirSync(buildDir, { recursive: true });
 
 // 1. Injected IIFE -> Python module.
 const injected = await build({
@@ -64,7 +68,7 @@ const target = path.join(repo, "python", "lumiview", "_bridge_client.py");
 writeFileSync(target, generated, "utf8");
 
 // Keep a readable copy around for debugging / the JS test suite.
-writeFileSync(path.join(dist, "inject.iife.js"), script + "\n", "utf8");
+writeFileSync(path.join(buildDir, "inject.iife.js"), script + "\n", "utf8");
 
 // 2. npm package (ESM + CJS), one bundle per entry point.
 const entries = ["index", "window-controls"];
@@ -97,5 +101,5 @@ execFileSync(
 rmSync(path.join(dist, "inject.d.ts"), { force: true });
 
 console.log(
-  `built lumiview ${pyVersion} (npm ${version}): dist/{index,window-controls}.{mjs,cjs,d.ts} + python/lumiview/_bridge_client.py (${script.length} bytes)`,
+  `built lumiview ${pyVersion} (npm ${version}): dist/{index,window-controls}.{mjs,cjs,d.ts} + build/inject.iife.js + python/lumiview/_bridge_client.py (${script.length} bytes)`,
 );

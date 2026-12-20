@@ -19,9 +19,9 @@ on:
   push:
     tags:
       - 'v*'
-  # Escape hatch for the first publish (0.2.0rc1 is already on PyPI but has no
-  # git tag) and for retrying a failed publish. Only the default branch can be
-  # published this way; version stamps are checked, but not against a tag.
+  # Escape hatch for publishing a version that predates its git tag and for
+  # retrying a failed publish. Only the default branch can be published this
+  # way; version stamps are checked, but not against a tag.
   workflow_dispatch:
 
 permissions:

@@ -3,11 +3,11 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 
-// Built by `npm run build` (dist/inject.iife.js). Keeps the page-side client
+// Built by `npm run build` (build/inject.iife.js). Keeps the page-side client
 // testable without a WebView: the tests only need `window.ipc`, EventTarget
 // and CustomEvent.
 const SCRIPT = readFileSync(
-  new URL("../dist/inject.iife.js", import.meta.url),
+  new URL("../build/inject.iife.js", import.meta.url),
   "utf8",
 );
 

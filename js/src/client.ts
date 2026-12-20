@@ -53,7 +53,7 @@ export class BridgeError extends Error implements BridgeErrorShape {
 export interface LumiViewClient {
   /** Wire protocol version. */
   readonly v: number;
-  /** Version of the LumiView build this client came from (``"0.2.0rc1"``). */
+  /** Version of the LumiView build this client came from. */
   readonly build: string;
   /** Namespace container for injected plugin APIs (e.g. ``plugins.window``). */
   readonly plugins: Record<string, unknown>;
