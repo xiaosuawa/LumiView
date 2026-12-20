@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -181,4 +183,25 @@ def test_shutdown_stress():
 
 def test_task_paths():
     code = run_scenario("task_paths")
+    assert code == 0
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="requires AppKit")
+def test_macos_default_app_menu():
+    code = run_scenario("macos_default_menu")
+    assert code == 0
+
+
+def test_window_native_smoke():
+    code = run_scenario("window_native_smoke")
+    assert code == 0
+
+
+def test_tray_smoke():
+    code = run_scenario("tray_smoke")
+    assert code == 0
+
+
+def test_menu_native_smoke():
+    code = run_scenario("menu_native_smoke")
     assert code == 0
