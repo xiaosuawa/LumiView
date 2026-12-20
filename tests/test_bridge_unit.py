@@ -124,6 +124,15 @@ class TestBindArguments:
         kwargs = bind_arguments(cmd, {"a": 2, "b": 3}, None)
         assert kwargs == {"a": 2, "b": 3}
 
+    def test_unannotated_param_accepts_any_payload(self):
+        def echo(msg):
+            return msg
+
+        cmd = self._scope_with(echo)
+        payload = {"msg": {"nested": [1, 2]}}
+        kwargs = bind_arguments(cmd, payload, None)
+        assert kwargs == payload
+
     def test_injects_bridge_context(self):
         seen = {}
 

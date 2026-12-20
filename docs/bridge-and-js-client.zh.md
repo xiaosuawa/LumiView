@@ -96,7 +96,7 @@ def check_auth(token: str) -> None:
 
 客户端内置属性：
 - `window.__LUMIVIEW__.v`：通信协议版本（当前为 `1`）
-- `window.__LUMIVIEW__.build`：构建自哪一版 LumiView（如 `"0.2.0rc1"`）
+- `window.__LUMIVIEW__.build`：构建自哪一版 LumiView（如 `"0.2.0"`）
 - `window.__LUMIVIEW__.plugins`：插件注入的前端命名空间（如 `plugins.window`）
 - `window.__LUMIVIEW__.BridgeError`：异常构造器，供 `instanceof` 判断
 

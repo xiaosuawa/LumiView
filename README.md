@@ -19,9 +19,9 @@
 
 > ⚠️ **Early Development Stage — APIs May Change**
 >
-> LumiView is currently in **alpha**. The API is functional but **not yet fully stable** — method names, parameter structures, and import paths may still change between releases. We use alpha releases to gather early feedback while retaining the flexibility to adjust the API.
+> LumiView is currently in **alpha**. The API is functional but **not yet fully stable** — new features are still being added, and method names, parameter structures and import paths may still change before 1.0. Before 1.0 we do not promise a stable API or strict semantic versioning. Check the release notes and the [migration guide](docs/migration-0.2.md) when upgrading.
 >
-> **Early adopters welcome!** Try building an app with it and tell us what works well and what doesn't. Your feedback will directly shape the final stable API. When upgrading, please check the release notes and be prepared to adjust your code.
+> **Early adopters welcome!** Try building an app with it and tell us what works well and what doesn't. Your feedback will directly shape the final stable API.
 
 ---
 
@@ -64,6 +64,7 @@ Start with the [documentation index](docs/README.md) and its three-minute mental
 - [Plugins & Permissions](docs/plugins-and-permissions.md) — `Scope` trees, `ScopePermission` chains and custom plugins
 - [Serve Protocols](docs/serve-protocols.md) — `Static`, `Handler`, `WSGI` and `ASGI` over `lumiview://`
 - [Native Menus & Tray](docs/menus-and-tray.md) — menu trees, accelerators, tray icons and close-to-tray
+- [Migrating to 0.2.0](docs/migration-0.2.md) — deprecated aliases, structural changes and the 0.1.x upgrade checklist
 
 > Chinese translations live next to the English docs (`docs/*.zh.md`), starting with the
 > [文档导航](docs/README.zh.md).
@@ -74,6 +75,9 @@ Start with the [documentation index](docs/README.md) and its three-minute mental
 pip install lumiview        # Python runtime
 npm install lumiview        # optional typed JS client for bundled frontends
 ```
+
+Prebuilt wheels are available for Linux (x86_64, aarch64), Windows (x64, x86), and
+macOS (arm64, x86_64).
 
 ## Quick Start
 

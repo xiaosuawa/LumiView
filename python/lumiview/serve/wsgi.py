@@ -18,10 +18,15 @@ from lumiview.serve.base import Request, RespondFn, Serve
 _log = logging.getLogger("lumiview.serve.wsgi")
 
 
+class _ResponseTooLarge(Exception):
+    """Internal signal to stop a WSGI app that exceeded the body limit."""
+
+
 class WSGI(Serve):
     """Adapt a WSGI application to the :class:`Serve` interface.
 
     Runs on the App's shared thread pool; ``max_workers=`` is deprecated and ignored.
+    Buffers the whole response (10 MiB default).
     """
 
     def __init__(
@@ -29,10 +34,12 @@ class WSGI(Serve):
         app: Any,
         *,
         max_workers: int | None = None,
+        max_body: int = 10 * 1024 * 1024,
         scheme: str = "lumiview",
     ) -> None:
         super().__init__(scheme=scheme)
         self._app = app
+        self._max_body = max_body
         if max_workers is not None:
             warnings.warn(
                 "WSGI(max_workers=...) is deprecated and ignored — WSGI apps "
@@ -81,6 +88,27 @@ class WSGI(Serve):
         status_line: list[str] = []
         response_headers: list[tuple[str, str]] = []
         body_chunks: list[bytes] = []
+        body_size = 0
+        too_large = False
+
+        def _append_body(data: bytes) -> None:
+            nonlocal body_size, too_large
+            if body_size + len(data) > self._max_body:
+                too_large = True
+                raise _ResponseTooLarge
+            body_chunks.append(data)
+            body_size += len(data)
+
+        def _respond_too_large() -> None:
+            _log.error(f"WSGI response body exceeds limit ({self._max_body} bytes)")
+            respond(500, [("Content-Type", "text/plain")], b"Response too large")
+
+        def _close_result(result: Any) -> None:
+            if hasattr(result, "close"):
+                try:
+                    result.close()
+                except Exception:
+                    _log.exception("WSGI close() raised an exception")
 
         def start_response(
             status: str,
@@ -99,32 +127,39 @@ class WSGI(Serve):
             def write(body_data: bytes | str) -> None:
                 if isinstance(body_data, str):
                     body_data = body_data.encode("utf-8", errors="replace")
-                body_chunks.append(body_data)
+                _append_body(body_data)
 
             return write
 
         try:
             result = self._app(environ, start_response)
+        except _ResponseTooLarge:
+            _respond_too_large()
+            return
         except Exception:
             _log.exception("WSGI app raised an exception")
             _send_error()
+            return
+
+        if too_large:
+            _close_result(result)
+            _respond_too_large()
             return
 
         try:
             for chunk in result:
                 if isinstance(chunk, str):
                     chunk = chunk.encode("utf-8", errors="replace")
-                body_chunks.append(chunk)
+                _append_body(chunk)
+        except _ResponseTooLarge:
+            _respond_too_large()
+            return
         except Exception:
             _log.exception("WSGI app iterable raised an exception")
             _send_error()
             return
         finally:
-            if hasattr(result, "close"):
-                try:
-                    result.close()
-                except Exception:
-                    _log.exception("WSGI close() raised an exception")
+            _close_result(result)
 
         status_code = 500
         if status_line:
@@ -134,11 +169,6 @@ class WSGI(Serve):
                 status_code = 500
 
         body = b"".join(body_chunks)
-
-        max_body = 10 * 1024 * 1024
-        if len(body) > max_body:
-            respond(500, [("Content-Type", "text/plain")], b"Response too large")
-            return
 
         has_content_length = any(
             k.lower() == "content-length" for k, _ in response_headers

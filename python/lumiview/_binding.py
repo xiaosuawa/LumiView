@@ -90,6 +90,11 @@ def bind_arguments(
                 )
             continue  # use the Python default
 
+        if annotation is inspect.Parameter.empty:
+            # An unannotated command parameter accepts any JSON-compatible value.
+            bound[param.name] = payload[param.name]
+            continue
+
         try:
             bound[param.name] = _converter.structure(payload[param.name], annotation)
         except (StructureHandlerNotFoundError, BaseValidationError) as exc:

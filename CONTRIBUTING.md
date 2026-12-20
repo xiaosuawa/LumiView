@@ -75,7 +75,7 @@ WebView2 / WKWebView / WebKitGTK and a display (on Linux, run it under Xvfb).
 
 ## Releasing
 
-Release tags are `v<version>` (for example `v0.2.0rc1`) and must match the version stamped in `pyproject.toml`, `Cargo.toml`, `js/package.json` and `python/lumiview/__init__.py`; `.github/scripts/check_versions.py` enforces this.
+Release tags are `v<version>` (for example `v0.2.0`) and must match the version stamped in `pyproject.toml`, `Cargo.toml`, `js/package.json` and `python/lumiview/__init__.py`; `.github/scripts/check_versions.py` enforces this.
 
 - `build.yml` builds the platform wheels/sdist and publishes them to PyPI via Trusted Publishing.
 - `npm-publish.yml` builds and tests `js/`, then publishes the `lumiview` npm package via npm Trusted Publishing (GitHub OIDC) with provenance. No `NPM_TOKEN` secret is involved. It runs on `v*` tags and can also be started manually from the `main` branch (Actions → Publish npm package → Run workflow) for the first publish or a retry.

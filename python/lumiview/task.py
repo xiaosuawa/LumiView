@@ -44,7 +44,7 @@ def _log_unhandled_task_error(task: "Task[Any]") -> None:
             return
         _log.error(
             "Task failed and its exception was never retrieved — use "
-            "await / .result() / .on_done() to handle failures: %s",
+            "await / .result() / .on_exception() to handle failures: %s",
             type(exc).__name__,
             exc_info=(type(exc), exc, exc.__traceback__),
         )
@@ -128,9 +128,7 @@ class Task(concurrent.futures.Future, Generic[T]):
                     inner.cancel()
                     await asyncio.gather(inner, return_exceptions=True)
                     outer._settle(
-                        exc=TimeoutError(
-                            message or f"Task timed out after {timeout}s"
-                        ),
+                        exc=TimeoutError(message or f"Task timed out after {timeout}s"),
                     )
                     return
                 try:
@@ -216,7 +214,7 @@ class Task(concurrent.futures.Future, Generic[T]):
         """Register a callback that receives the result (errors are not passed)."""
 
         def _wrapper(fut: concurrent.futures.Future) -> None:
-            if not fut.cancelled() and fut.exception() is None:
+            if not fut.cancelled() and concurrent.futures.Future.exception(fut) is None:
                 callback(fut.result())
 
         self.add_done_callback(_wrapper)
@@ -409,9 +407,7 @@ def task(
     state = app.state
     if state is AppState.CREATED:
         # App exists but run() has not started the loop/pool yet.
-        return Task._failed(
-            RuntimeError("App is not running — call App.run() first")
-        )
+        return Task._failed(RuntimeError("App is not running — call App.run() first"))
     if not app.is_running:
         return Task._failed(AppClosedError())
 

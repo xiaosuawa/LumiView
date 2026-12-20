@@ -96,7 +96,7 @@ Unless `WindowOptions(untrusted=True)` is set, the page gets a read-only, locked
 
 Built-in client properties:
 - `window.__LUMIVIEW__.v`: the wire protocol version (currently `1`)
-- `window.__LUMIVIEW__.build`: the LumiView version that built this client (e.g. `"0.2.0rc1"`)
+- `window.__LUMIVIEW__.build`: the LumiView version that built this client (e.g. `"0.2.0"`)
 - `window.__LUMIVIEW__.plugins`: the frontend namespaces injected by plugins (e.g. `plugins.window`)
 - `window.__LUMIVIEW__.BridgeError`: the error class, for `instanceof` checks
 

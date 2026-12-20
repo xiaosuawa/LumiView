@@ -5,11 +5,13 @@ import logging
 import sys
 import threading
 import time
+import warnings
 from enum import Enum, auto
 from typing import TYPE_CHECKING, Any, Callable, ParamSpec, TypeAlias, TypeVar, overload
 from urllib.parse import urlparse
 from concurrent.futures import Future
 from dataclasses import dataclass
+from typing_extensions import deprecated
 
 from lumiview.app import App, WindowClosedError
 from lumiview.scope import InitContext
@@ -234,7 +236,7 @@ class WindowOptions:
     incognito: bool = False
     """Start with no persistent data."""
     proxy: str | None = None
-    """Proxy URL string (e.g. ``"http://host:port"``)."""
+    """Proxy URL string (e.g. ``"http://host:port"``). On macOS, requires macOS 14+."""
     user_agent: str | None = None
     """Custom user agent for the WebView."""
     autoplay: bool = False
@@ -766,9 +768,24 @@ class Window:
         self._set_webview_visible_impl(visible)
 
     @main_thread
-    def focus(self) -> None:
-        """Give the window keyboard focus (there is no unfocus)."""
-        self._get_window().set_focused(True)
+    def _focus_impl(self, flag: bool) -> None:
+        """Apply the focus flag on the main thread."""
+        if flag:
+            self._get_window().set_focused(True)
+
+    def focus(self, flag: bool | None = None) -> Task[None]:
+        """Give the window keyboard focus (there is no unfocus).
+
+        Passing ``flag`` is deprecated: ``flag=False`` never unfocused the
+        window and is kept only as a no-op for 0.1.x compatibility.
+        """
+        if flag is not None:
+            warnings.warn(
+                "Window.focus(flag) is deprecated; use Window.focus() instead.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+        return self._focus_impl(True if flag is None else flag)
 
     def _set_minimized_impl(self, flag: bool) -> None:
         """Apply the minimize state and re-sync the WebView.
@@ -872,7 +889,7 @@ class Window:
 
     @main_thread
     def outer_size(self) -> tuple[int, int]:
-        """Return the outer size ``(width, height)`` in logical pixels."""
+        """Return the outer size ``(width, height)`` in physical pixels."""
         return self._get_window().outer_size()
 
     @main_thread
@@ -1670,10 +1687,73 @@ class Window:
         self._get_webview().print()
 
     @main_thread
-    def set_background_color(self, color: tuple[int, int, int, int]) -> None:
-        """Set the window and WebView background colour."""
+    def _set_background_color_impl(
+        self, color: tuple[int, int, int, int]
+    ) -> None:
         self._get_window().set_background_color(color)
         self._get_webview().set_background_color(*color)
+
+    def set_background_color(
+        self,
+        color: tuple[int, int, int, int] | int | None = None,
+        green: int | None = None,
+        blue: int | None = None,
+        alpha: int | None = None,
+        *,
+        r: int | None = None,
+        g: int | None = None,
+        b: int | None = None,
+        a: int | None = None,
+    ) -> Task[None]:
+        """Set the window and WebView background colour.
+
+        Accepts an ``(r, g, b, a)`` tuple. The legacy positional or keyword
+        ``(r, g, b[, a])`` form is deprecated.
+        """
+        if any(value is not None for value in (r, g, b, a)):
+            if any(value is not None for value in (color, green, blue, alpha)):
+                raise TypeError(
+                    "set_background_color() cannot mix the tuple form with "
+                    "the legacy r/g/b/a arguments"
+                )
+            if r is None or g is None or b is None:
+                raise TypeError(
+                    "set_background_color() requires a complete (r, g, b) "
+                    "legacy argument set"
+                )
+            warnings.warn(
+                "Window.set_background_color(r, g, b[, a]) is deprecated; "
+                "pass an (r, g, b, a) tuple instead.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            return self._set_background_color_impl(
+                (r, g, b, 255 if a is None else a)
+            )
+
+        if isinstance(color, tuple):
+            if any(value is not None for value in (green, blue, alpha)):
+                raise TypeError(
+                    "set_background_color() expects either an (r, g, b, a) "
+                    "tuple or the legacy (r, g, b[, a]) arguments"
+                )
+            return self._set_background_color_impl(color)
+
+        if isinstance(color, int) and green is not None and blue is not None:
+            warnings.warn(
+                "Window.set_background_color(r, g, b[, a]) is deprecated; "
+                "pass an (r, g, b, a) tuple instead.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            return self._set_background_color_impl(
+                (color, green, blue, 255 if alpha is None else alpha)
+            )
+
+        raise TypeError(
+            "set_background_color() expects an (r, g, b, a) tuple or the "
+            "deprecated (r, g, b[, a]) arguments"
+        )
 
     @main_thread
     def cookies(self) -> list[dict[str, Any]]:
@@ -1738,6 +1818,33 @@ class Window:
         Clear all browsing data (cache, cookies, storage).
         """
         self._get_webview().clear_all_browsing_data()
+
+    # Deprecated 0.1.x method aliases (remove in 0.3.0).
+
+    @deprecated("Window.set_size() is deprecated; use Window.set_inner_size() instead.")
+    def set_size(self, width: float, height: float) -> Task[None]:
+        """Deprecated alias for :meth:`set_inner_size`."""
+        return self.set_inner_size(width, height)
+
+    @deprecated("Window.minimize() is deprecated; use Window.set_minimized() instead.")
+    def minimize(self, flag: bool = True) -> Task[None]:
+        """Deprecated alias for :meth:`set_minimized`."""
+        return self.set_minimized(flag)
+
+    @deprecated("Window.set_maximize() is deprecated; use Window.set_maximized() instead.")
+    def set_maximize(self, flag: bool = True) -> Task[None]:
+        """Deprecated alias for :meth:`set_maximized`."""
+        return self.set_maximized(flag)
+
+    @deprecated("Window.set_enable() is deprecated; use Window.set_enabled() instead.")
+    def set_enable(self, enabled: bool) -> Task[None]:
+        """Deprecated alias for :meth:`set_enabled`."""
+        return self.set_enabled(enabled)
+
+    @deprecated("Window.set_focused() is deprecated; use Window.focus() instead.")
+    def set_focused(self, flag: bool) -> Task[None]:
+        """Deprecated alias for :meth:`focus`."""
+        return self._focus_impl(flag)
 
     @property
     def id(self) -> int:
@@ -1895,10 +2002,28 @@ def _make_protocol_handler(serve: Serve) -> Callable:
             body=body,
         )
 
+        responded = False
+
+        def _once(
+            status: int,
+            response_headers: list[tuple[str, str]],
+            response_body: bytes,
+        ) -> None:
+            nonlocal responded
+            if responded:
+                _log.warning(
+                    "Serve responder called a second time (status=%s) — "
+                    "dropping duplicate response",
+                    status,
+                )
+                return
+            responded = True
+            respond(status, response_headers, response_body)
+
         try:
-            serve(request, respond)
+            serve(request, _once)
         except Exception:
             _log.exception("Serve handler raised an exception")
-            respond(500, [("Content-Type", "text/plain")], b"Internal Server Error")
+            _once(500, [("Content-Type", "text/plain")], b"Internal Server Error")
 
     return _handler

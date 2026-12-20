@@ -28,5 +28,6 @@ LumiView 是一个基于 [tao](https://github.com/tauri-apps/tao) 与 wry（[wry
 | [插件与权限系统](plugins-and-permissions.zh.md) | `Scope` 命令树、`ScopePermission` 权限链、`Plugin` 生命周期钩子与自定义插件实战 |
 | [Serve 自定义协议](serve-protocols.zh.md) | 免端口运行本地资源与 Web 框架：`Static`、`Handler`、`WSGI`（Django/Flask）与 `ASGI`（FastAPI） |
 | [原生菜单与系统托盘](menus-and-tray.zh.md) | 纯数据菜单树、快捷键与回调、macOS/Windows 菜单栏以及跨平台托盘常驻模式 |
+| [迁移到 0.2.0](migration-0.2.zh.md) | 面向 0.1.x 用户的废弃别名、结构性变更、原生依赖更新与升级检查清单 |
 
 > 英文版见 [README.md](README.md)（各章节为 `docs/*.md`）。

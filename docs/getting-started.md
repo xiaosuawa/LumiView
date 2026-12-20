@@ -3,10 +3,11 @@
 ## Requirements and installation
 
 - **Python >= 3.10** (free-threaded builds without the GIL are supported too, such as Python 3.14t / 3.15t)
+- **Prebuilt wheels**: Linux x86_64 / aarch64, Windows x64 / x86, macOS arm64 / x86_64
 - **Operating system and system WebView runtime**:
   - **Windows**: WebView2 (usually bundled with Windows 10/11)
-  - **macOS**: the system WKWebView
-  - **Linux**: WebKitGTK (usually requires installing `libwebkit2gtk-4.1` and the GTK3 runtime)
+  - **macOS**: the system WKWebView (proxy support requires macOS 14+)
+  - **Linux**: WebKitGTK 4.1 (2.40+; usually requires installing `libwebkit2gtk-4.1` and the GTK3 runtime)
 
 ```bash
 pip install lumiview

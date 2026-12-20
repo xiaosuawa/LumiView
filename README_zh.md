@@ -19,9 +19,9 @@
 
 > ⚠️ **早期开发阶段 — API 可能变动**
 >
-> LumiView 目前处于**alpha**阶段。API 已可用但**尚未完全稳定**——方法名、参数结构、导入路径仍可能在版本间调整。我们通过 alpha 版本收集早期反馈，同时保留灵活调整 API 的权利。
+> LumiView 目前处于 **alpha** 阶段。API 已可用但**尚未完全稳定**——仍在持续添加功能，1.0 之前方法名、参数结构和导入路径仍可能调整。1.0 之前我们不承诺稳定的 API 或严格的语义化版本。升级时请关注发行版说明和[迁移指南](docs/migration-0.2.zh.md)。
 >
-> **欢迎早期体验者！** 尝试用它构建应用，然后告诉我们哪里好用、哪里不好用。你的反馈将直接塑造最终的稳定 API。升级时请关注发行版说明并做好调整代码的准备。
+> **欢迎早期体验者！** 尝试用它构建应用，然后告诉我们哪里好用、哪里不好用。你的反馈将直接塑造最终的稳定 API。
 
 ---
 
@@ -64,6 +64,7 @@ flowchart TB
 - [插件与权限系统](docs/plugins-and-permissions.zh.md) — `Scope` 命令树、`ScopePermission` 权限链与自定义插件
 - [Serve 自定义协议](docs/serve-protocols.zh.md) — 通过 `lumiview://` 运行 `Static`、`Handler`、`WSGI` 与 `ASGI`
 - [原生菜单与系统托盘](docs/menus-and-tray.zh.md) — 菜单树、快捷键、托盘图标与 close-to-tray
+- [迁移到 0.2.0](docs/migration-0.2.zh.md) — 废弃别名、结构性变更与 0.1.x 升级检查清单
 
 > 英文版见 [README.md](README.md)（文档为 `docs/*.md`）。
 
@@ -73,6 +74,8 @@ flowchart TB
 pip install lumiview        # Python 运行时
 npm install lumiview        # 可选：随前端打包的类型化 JS 客户端
 ```
+
+提供 Linux（x86_64、aarch64）、Windows（x64、x86）和 macOS（arm64、x86_64）的预编译 wheel。
 
 ## 快速开始
 

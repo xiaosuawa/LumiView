@@ -20,6 +20,11 @@ declare global {
   interface Window {
     /** Installed by the injected client (or by the page, in tests). */
     __LUMIVIEW__?: LumiViewClient;
+    /** Deprecated 0.1.x global alias, installed by the injected client. */
+    lumiview?: LumiViewClient & {
+      /** Legacy plugin namespace (maps to ``__LUMIVIEW__.plugins.window``). */
+      readonly window?: unknown;
+    };
     /** wry's IPC bridge; present while an IPC handler is attached. */
     ipc?: { postMessage(message: string): void };
   }

@@ -18,6 +18,10 @@ from lumiview.serve.base import Request, RespondFn, Serve
 _log = logging.getLogger("lumiview.serve.asgi")
 
 
+class _ResponseTooLarge(Exception):
+    """Internal signal to stop an ASGI app that exceeded the body limit."""
+
+
 class ASGI(Serve):
     """Adapt an ASGI application to the :class:`~lumiview.serve.Serve` interface.
 
@@ -88,6 +92,8 @@ class ASGI(Serve):
         status: int = 500
         headers: list[tuple[str, str]] = []
         body_chunks: list[bytes] = []
+        body_size = 0
+        aborted = False
         finished = False
 
         async def receive() -> dict[str, Any]:
@@ -98,7 +104,10 @@ class ASGI(Serve):
             }
 
         async def send(message: dict[str, Any]) -> None:
-            nonlocal status, headers, finished
+            nonlocal status, headers, body_size, aborted, finished
+
+            if aborted:
+                raise _ResponseTooLarge
 
             if message["type"] == "http.response.start":
                 status = message["status"]
@@ -111,12 +120,29 @@ class ASGI(Serve):
             elif message["type"] == "http.response.body":
                 chunk = message.get("body", b"")
                 if chunk:
+                    body_size += len(chunk)
+                    if body_size > self._max_body:
+                        aborted = True
+                        finished = True
+                        _log.error(
+                            f"ASGI response body exceeds limit "
+                            f"({self._max_body} bytes)"
+                        )
+                        respond(
+                            500,
+                            [("Content-Type", "text/plain")],
+                            b"Response too large",
+                        )
+                        raise _ResponseTooLarge
                     body_chunks.append(chunk)
                 if not message.get("more_body", False):
                     finished = True
                     self._finish(status, headers, body_chunks, respond)
 
-        await self._app(scope, receive, send)
+        try:
+            await self._app(scope, receive, send)
+        except _ResponseTooLarge:
+            return
 
         if not finished:
             # No final body: answer here or the protocol callback hangs.

@@ -1,6 +1,6 @@
 {
   "name": "lumiview",
-  "version": "0.2.0-rc.1",
+  "version": "0.2.0",
   "description": "TypeScript client for the LumiView JS <-> Python bridge.",
   "homepage": "https://github.com/xiaosuawa/LumiView",
   "author": {

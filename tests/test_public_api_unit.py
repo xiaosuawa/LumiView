@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 import threading
 
+import pytest
+
 from lumiview import (
     App,
     AppState,
@@ -13,7 +15,7 @@ from lumiview import (
     WindowClosedError,
 )
 from lumiview.events import WindowEvent
-from lumiview.menu import Menu, MenuItem
+from lumiview.menu import Menu, MenuItem, Submenu
 
 
 def test_app_state_has_no_exit_phase():
@@ -123,6 +125,90 @@ def test_menu_items_view_and_item_copy():
     # copy() keeps id and handlers; dataclasses.replace() does not.
     assert clone.id == item.id
     assert clone._activate_callbacks == item._activate_callbacks
+
+
+def _running_app(monkeypatch) -> App:
+    app = object.__new__(App)
+    app._state = AppState.RUNNING
+    app._main_tid = threading.get_ident()
+    monkeypatch.setattr(App, "_instance", app)
+    return app
+
+
+class _FailingMenu:
+    def append(self, item: object) -> None:
+        raise RuntimeError("native append failed")
+
+    def insert(self, item: object, position: int) -> None:
+        raise RuntimeError("native insert failed")
+
+    def remove(self, item: object) -> None:
+        raise RuntimeError("native remove failed")
+
+
+@pytest.mark.parametrize("method", ["append", "insert"])
+def test_submenu_keeps_python_items_when_native_edit_fails(monkeypatch, method):
+    _running_app(monkeypatch)
+    monkeypatch.setattr(Menu, "_materialize_item", staticmethod(lambda item: object()))
+    submenu = Submenu(text="File")
+    submenu._inner = _FailingMenu()  # type: ignore[assignment]
+    item = MenuItem(text="Open", id=f"open-{method}")
+
+    with pytest.raises(RuntimeError, match="native"):
+        if method == "append":
+            submenu.append(item).result()
+        else:
+            submenu.insert(item, 0).result()
+
+    assert submenu.items == []
+
+
+def test_submenu_keeps_python_items_when_native_remove_fails(monkeypatch):
+    _running_app(monkeypatch)
+    submenu = Submenu(text="File")
+    submenu._inner = _FailingMenu()  # type: ignore[assignment]
+    item = MenuItem(text="Open", id="open-remove")
+    item._inner = object()  # type: ignore[assignment]
+    submenu.items.append(item)
+
+    with pytest.raises(RuntimeError, match="native"):
+        submenu.remove(item).result()
+
+    assert submenu.items == [item]
+
+
+@pytest.mark.parametrize("method", ["append", "insert"])
+def test_menu_keeps_python_items_when_native_edit_fails(monkeypatch, method):
+    _running_app(monkeypatch)
+    monkeypatch.setattr(Menu, "_materialize_item", staticmethod(lambda item: object()))
+    monkeypatch.setattr(Menu, "_materialize", lambda self: _FailingMenu())
+    menu = Menu.__new__(Menu)
+    menu._items = []
+    menu._inner = None
+    item = MenuItem(text="Open", id=f"root-open-{method}")
+
+    with pytest.raises(RuntimeError, match="native"):
+        if method == "append":
+            menu.append(item).result()
+        else:
+            menu.insert(item, 0).result()
+
+    assert menu._items == []
+
+
+def test_menu_keeps_python_items_when_native_remove_fails(monkeypatch):
+    _running_app(monkeypatch)
+    monkeypatch.setattr(Menu, "_materialize", lambda self: _FailingMenu())
+    menu = Menu.__new__(Menu)
+    menu._inner = None
+    item = MenuItem(text="Open", id="root-open-remove")
+    item._inner = object()  # type: ignore[assignment]
+    menu._items = [item]
+
+    with pytest.raises(RuntimeError, match="native"):
+        menu.remove(item).result()
+
+    assert menu._items == [item]
 
 
 def test_app_window_snapshot_and_lookup():

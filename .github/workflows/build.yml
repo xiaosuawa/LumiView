@@ -7,9 +7,10 @@ name: Build
 #   cp315-abi3.abi3t  GIL-enabled *and* free-threaded CPython 3.15+
 #                     (PEP 803 compressed tag; pyo3/abi3t-py315)
 #
-# A single maturin build selects at most one stable ABI family, so every
-# family gets its own interpreter: 3.12 -> abi3, 3.14t -> cp314t,
-# 3.15t -> abi3t. The interpreter is the family switch; do not drop it.
+# Each target job builds all three families. A single maturin build selects
+# at most one stable ABI family, so the job runs maturin with one interpreter
+# per family: 3.12 -> abi3, 3.14t -> cp314t, 3.15t -> abi3t. The interpreter
+# is the family switch; do not drop it.
 #
 # Free-threaded 3.13 is the one supported interpreter without a wheel: PyO3
 # can build cp313-cp313t on demand, so those users install from the sdist.
@@ -35,33 +36,25 @@ env:
 
 jobs:
   wheels:
-    name: ${{ matrix.kind }} / ${{ matrix.os }} / ${{ matrix.target }}
+    name: wheels / ${{ matrix.os }} / ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
           # Linux x86_64
-          - { os: ubuntu-latest, target: x86_64, arch: x64, kind: abi3, python: "3.12", tag: cp310-abi3 }
-          - { os: ubuntu-latest, target: x86_64, arch: x64, kind: cp314t, python: "3.14t", tag: cp314-cp314t }
-          - { os: ubuntu-latest, target: x86_64, arch: x64, kind: abi3t, python: "3.15t", tag: cp315-abi3.abi3t }
+          - { os: ubuntu-latest, target: x86_64, arch: x64 }
+          # Linux arm64
+          - { os: ubuntu-24.04-arm, target: aarch64, arch: arm64 }
           # Windows x64
-          - { os: windows-latest, target: x64, arch: x64, kind: abi3, python: "3.12", tag: cp310-abi3 }
-          - { os: windows-latest, target: x64, arch: x64, kind: cp314t, python: "3.14t", tag: cp314-cp314t }
-          - { os: windows-latest, target: x64, arch: x64, kind: abi3t, python: "3.15t", tag: cp315-abi3.abi3t }
+          - { os: windows-latest, target: x64, arch: x64 }
           # Windows x86 (CPython still ships free-threaded 32-bit builds)
-          - { os: windows-latest, target: x86, arch: x86, kind: abi3, python: "3.12", tag: cp310-abi3 }
-          - { os: windows-latest, target: x86, arch: x86, kind: cp314t, python: "3.14t", tag: cp314-cp314t }
-          - { os: windows-latest, target: x86, arch: x86, kind: abi3t, python: "3.15t", tag: cp315-abi3.abi3t }
+          - { os: windows-latest, target: x86, arch: x86 }
           # macOS arm64
-          - { os: macos-latest, target: aarch64, arch: arm64, kind: abi3, python: "3.12", tag: cp310-abi3 }
-          - { os: macos-latest, target: aarch64, arch: arm64, kind: cp314t, python: "3.14t", tag: cp314-cp314t }
-          - { os: macos-latest, target: aarch64, arch: arm64, kind: abi3t, python: "3.15t", tag: cp315-abi3.abi3t }
+          - { os: macos-latest, target: aarch64, arch: arm64 }
           # macOS x86_64
-          - { os: macos-26-intel, target: x86_64, arch: x64, kind: abi3, python: "3.12", tag: cp310-abi3 }
-          - { os: macos-26-intel, target: x86_64, arch: x64, kind: cp314t, python: "3.14t", tag: cp314-cp314t }
-          - { os: macos-26-intel, target: x86_64, arch: x64, kind: abi3t, python: "3.15t", tag: cp315-abi3.abi3t }
+          - { os: macos-26-intel, target: x86_64, arch: x64 }
     steps:
       - uses: actions/checkout@v7
 
@@ -83,16 +76,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libglib2.0-dev
 
-      - uses: actions/setup-python@v7
-        with:
-          python-version: ${{ matrix.python }}
-          architecture: ${{ matrix.arch }}
-
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.os }}-${{ matrix.target }}
 
-      - name: Build wheel
+      - uses: actions/setup-python@v7
+        id: py312
+        with:
+          python-version: "3.12"
+          architecture: ${{ matrix.arch }}
+
+      - name: Build abi3 wheel
         uses: PyO3/maturin-action@v1
         with:
           maturin-version: ${{ env.MATURIN_VERSION }}
@@ -102,24 +96,55 @@ jobs:
           manylinux: off
           args: --release --locked --out dist --interpreter python
 
-      - name: Repair Linux wheel
+      - uses: actions/setup-python@v7
+        id: py314t
+        with:
+          python-version: "3.14t"
+          architecture: ${{ matrix.arch }}
+
+      - name: Build cp314t wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          target: ${{ matrix.target }}
+          manylinux: off
+          args: --release --locked --out dist --interpreter python
+
+      - uses: actions/setup-python@v7
+        id: py315t
+        with:
+          python-version: "3.15t"
+          architecture: ${{ matrix.arch }}
+
+      - name: Build abi3t wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          target: ${{ matrix.target }}
+          manylinux: off
+          args: --release --locked --out dist --interpreter python
+
+      - name: Repair Linux wheels
         if: runner.os == 'Linux'
         run: |
           python -m pip install --upgrade "auditwheel>=6.8,<7"
           bash .github/scripts/repair-wheel.sh
 
-      - name: Verify wheel tag and contents
-        run: python .github/scripts/verify_wheel.py "${{ matrix.tag }}"
+      - name: Verify wheel tags and contents
+        run: >
+          python .github/scripts/verify_wheel.py
+          cp310-abi3 cp314-cp314t cp315-abi3.abi3t
 
       - name: Smoke import
-        shell: bash
-        run: |
-          python -m pip install dist/*.whl
-          python -c "import lumiview; print(lumiview.__version__)"
+        env:
+          PY312: ${{ steps.py312.outputs.python-path }}
+          PY314T: ${{ steps.py314t.outputs.python-path }}
+          PY315T: ${{ steps.py315t.outputs.python-path }}
+        run: python .github/scripts/smoke_wheels.py lumiview --with-deps
 
       - uses: actions/upload-artifact@v7
         with:
-          name: wheels-${{ matrix.os }}-${{ matrix.target }}-${{ matrix.kind }}
+          name: wheels-${{ matrix.os }}-${{ matrix.target }}
           path: dist/*.whl
           retention-days: 30
 

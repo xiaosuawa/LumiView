@@ -1,8 +1,7 @@
 """bridge: the injected client surface (``window.__LUMIVIEW__``).
 
-Locks the contract that replaced ``window.lumiview``:
+Locks the client contract:
 
-- the old global is gone;
 - ``__LUMIVIEW__`` exists, is non-enumerable and cannot be replaced;
 - its core methods are read-only, so page code cannot hijack ``dispatch``;
 - ``invoke()`` still round-trips through the same object.
@@ -26,7 +25,6 @@ PAGE = """\
 <script>
   (async () => {
     const out = {
-      legacy: typeof window.lumiview,
       own: "__LUMIVIEW__" in window,
       enumerable: Object.keys(window).includes("__LUMIVIEW__"),
     };
@@ -81,7 +79,6 @@ async def _entry() -> None:
     assert done is not None, "prepare never ran"
     out = (await done).payload
 
-    assert out.get("legacy") == "undefined", out
     assert out.get("own") is True, out
     assert out.get("enumerable") is False, out
     assert out.get("versioned") is True, out

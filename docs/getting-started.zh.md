@@ -3,10 +3,11 @@
 ## 环境要求与安装
 
 - **Python >= 3.10**（同时支持 Free-threaded 无 GIL 构建，如 Python 3.14t / 3.15t）
+- **预编译 Wheel**：Linux x86_64 / aarch64、Windows x64 / x86、macOS arm64 / x86_64
 - **操作系统与系统 WebView 运行时**：
   - **Windows**：WebView2（Windows 10/11 通常已内置）
-  - **macOS**：系统自带 WKWebView
-  - **Linux**：WebKitGTK（通常需安装 `libwebkit2gtk-4.1` 与 GTK3 运行时）
+  - **macOS**：系统自带 WKWebView（代理支持需要 macOS 14+）
+  - **Linux**：WebKitGTK 4.1（2.40+；通常需安装 `libwebkit2gtk-4.1` 与 GTK3 运行时）
 
 ```bash
 pip install lumiview

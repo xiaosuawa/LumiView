@@ -11,7 +11,10 @@ import pytest
 from lumiview.app import App, AppState
 from lumiview.serve import Handler, Request
 from lumiview.serve.asgi import ASGI
+from lumiview.serve.base import Serve
+from lumiview.serve import wsgi as wsgi_module
 from lumiview.serve.wsgi import WSGI
+from lumiview.window import _make_protocol_handler
 
 
 def _request() -> Request:
@@ -48,6 +51,30 @@ def test_asgi_call_answers_when_the_loop_is_closed(monkeypatch):
 
     assert responses == [503]
     assert not [w for w in caught if "never awaited" in str(w.message)]
+
+
+def test_asgi_rejects_oversized_response_while_sending():
+    """The limit is enforced as chunks arrive, not after joining all of them."""
+
+    async def app(scope, receive, send):
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send(
+            {"type": "http.response.body", "body": b"a" * 8, "more_body": True}
+        )
+        await send(
+            {"type": "http.response.body", "body": b"b" * 8, "more_body": False}
+        )
+
+    responses: list[tuple[int, bytes]] = []
+    adapter = ASGI(app, max_body=8)
+    asyncio.run(
+        adapter._execute(
+            _request(),
+            lambda status, headers, body: responses.append((status, body)),
+        )
+    )
+
+    assert responses == [(500, b"Response too large")]
 
 
 # ---------------------------------------------------------------------------
@@ -114,6 +141,67 @@ def test_wsgi_answers_503_when_the_pool_rejects_the_submit(monkeypatch):
 def test_wsgi_max_workers_is_deprecated():
     with pytest.warns(DeprecationWarning):
         WSGI(lambda environ, start_response: [], max_workers=2)
+
+
+def test_wsgi_rejects_oversized_response_while_iterating(monkeypatch):
+    closed: list[bool] = []
+
+    def body():
+        try:
+            yield b"a" * 8
+            yield b"b"
+        finally:
+            closed.append(True)
+
+    def app(environ, start_response):
+        start_response("200 OK", [("Content-Type", "text/plain")])
+        return body()
+
+    responses: list[tuple[int, bytes]] = []
+    WSGI(app, max_body=8)._handle(
+        _request(),
+        lambda status, headers, body: responses.append((status, body)),
+    )
+
+    assert responses == [(500, b"Response too large")]
+    assert closed == [True]
+
+
+def test_wsgi_rejects_oversized_write(monkeypatch):
+    def app(environ, start_response):
+        write = start_response("200 OK", [("Content-Type", "text/plain")])
+        write(b"x" * 9)
+        return []
+
+    responses: list[tuple[int, bytes]] = []
+    WSGI(app, max_body=8)._handle(
+        _request(),
+        lambda status, headers, body: responses.append((status, body)),
+    )
+
+    assert responses == [(500, b"Response too large")]
+
+
+def test_custom_protocol_handler_responds_once_when_serve_raises():
+    class BadServe(Serve):
+        def __init__(self) -> None:
+            super().__init__(scheme="bad")
+
+        def __call__(self, request, respond):
+            respond(200, [("Content-Type", "text/plain")], b"ok")
+            raise RuntimeError("boom")
+
+    responses: list[tuple[int, bytes]] = []
+    handler = _make_protocol_handler(BadServe())
+    handler(
+        "GET",
+        "bad://app/",
+        [],
+        b"",
+        lambda status, headers, body: responses.append((status, body)),
+    )
+
+    assert responses == [(200, b"ok")]
 
 
 # ---------------------------------------------------------------------------

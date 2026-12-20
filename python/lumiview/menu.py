@@ -219,8 +219,8 @@ class Submenu:
             self.items.append(item)
             return
         inner = Menu._materialize_item(item)
-        self.items.append(item)
         inner_menu.append(inner)
+        self.items.append(item)
 
     @main_thread
     def insert(self, item: Item, position: int) -> None:
@@ -230,17 +230,17 @@ class Submenu:
             self.items.insert(position, item)
             return
         inner = Menu._materialize_item(item)
-        self.items.insert(position, item)
         inner_menu.insert(inner, position)
+        self.items.insert(position, item)
 
     @main_thread
     def remove(self, item: Item) -> None:
         """Remove an item at runtime (any thread)."""
-        if item in self.items:
-            self.items.remove(item)
         inner_menu = self._inner
         if inner_menu is not None and item._inner is not None:
             inner_menu.remove(item._inner)
+        if item in self.items:
+            self.items.remove(item)
 
 
 class PredefinedMenuItem:
@@ -561,23 +561,23 @@ class Menu:
     def append(self, item: Item) -> None:
         """Append an item to this menu at runtime."""
         inner = Menu._materialize_item(item)
-        self._items.append(item)
         self._materialize().append(inner)
+        self._items.append(item)
 
     @main_thread
     def insert(self, item: Item, position: int) -> None:
         """Insert an item at *position* at runtime."""
         inner = Menu._materialize_item(item)
-        self._items.insert(position, item)
         self._materialize().insert(inner, position)
+        self._items.insert(position, item)
 
     @main_thread
     def remove(self, item: Item) -> None:
         """Remove an item from this menu at runtime."""
-        if item in self._items:
-            self._items.remove(item)
         if item._inner is not None:
             self._materialize().remove(item._inner)
+        if item in self._items:
+            self._items.remove(item)
 
     def __repr__(self) -> str:
         return f"Menu(items={len(self._items)})"

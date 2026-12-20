@@ -71,6 +71,34 @@ def test_unhandled_failure_is_logged_when_collected(caplog):
     ), [record.getMessage() for record in caplog.records]
 
 
+def test_on_done_calls_callback_with_success_value():
+    task = Task._done(42)
+    seen: list[int] = []
+
+    task.on_done(seen.append)
+
+    assert seen == [42]
+
+
+def test_on_done_does_not_consume_a_failure(caplog):
+    """on_done skips failures, but must leave them unhandled until collected."""
+    task = Task._failed(ValueError("boom"))
+    seen: list[object] = []
+
+    task.on_done(seen.append)
+
+    assert seen == []
+    ref = weakref.ref(task)
+    with caplog.at_level(logging.ERROR, logger="lumiview.task"):
+        del task
+        gc.collect()
+
+    assert ref() is None
+    assert any(
+        "never retrieved" in record.getMessage() for record in caplog.records
+    ), [record.getMessage() for record in caplog.records]
+
+
 def test_retrieved_failure_is_not_logged_when_collected(caplog):
     task = Task._failed(ValueError("handled"))
     assert isinstance(task.exception(), ValueError)
